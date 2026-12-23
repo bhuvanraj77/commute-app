@@ -538,6 +538,13 @@ if page == "Employee form":
     .wizard-steps {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 24px;}
     .wizard-step {text-align:center;font-size:12px;color:#64748B;border-bottom:3px solid #E2E8E5;padding:8px 0;}
     .wizard-step.active {color:#087F5B;border-color:#087F5B;font-weight:700;}
+    .emp-confirm {text-align:center;padding:24px 12px 16px;}
+    .emp-confirm-icon {display:grid;place-items:center;margin:0 auto 18px;width:76px;height:76px;border-radius:50%;background:#DDF3E9;color:#087F5B;font-size:42px;font-weight:700;}
+    .emp-confirm h2 {font-size:clamp(1.5rem,4vw,2rem);margin:0 0 10px;}
+    .emp-confirm p {color:#52665E!important;line-height:1.6;}
+    .emp-confirm-ref {background:#F5F8F7;border:1px solid #DCE8E2;border-radius:12px;padding:16px;text-align:center;color:#172B26;}
+    .stApp [data-testid="stAlert"] [data-baseweb="notification"] {background:#F0F5F2!important;color:#172B26!important;border:1px solid #CBDAD3;}
+    .stApp [data-testid="stAlert"] p {color:#172B26!important;}
     /* Employee-only visual polish. Keep editable carets and keyboard focus. */
     .stApp {caret-color:transparent;}
     .stApp input,.stApp textarea,.stApp [contenteditable="true"] {caret-color:#087F5B;}
@@ -619,6 +626,35 @@ if page == "Employee form":
         if st.button("Sign out", key="workspace_logout", width="stretch"):
             logout()
         st.caption("Internship demonstration · Fictional employee data only")
+
+    # Show a receipt only after the existing database write succeeds.
+    receipt = st.session_state.get("employee_submission_receipt")
+    if receipt and receipt["employee_id"] == employee_id and receipt["period"] == REPORTING_PERIOD:
+        with st.container(key="employee_wizard"):
+            st.html(dedent(f"""
+                <div class="emp-confirm" role="status">
+                    <div class="emp-confirm-icon" aria-hidden="true">✓</div>
+                    <h2>Commute details submitted!</h2>
+                    <p>Thank you, {escape(str(employee['name']))}. Your response has been saved successfully.</p>
+                </div>
+                <div class="emp-confirm-ref"><strong>{escape(str(employee_id))}</strong> · Reporting period {escape(str(REPORTING_PERIOD))}</div>
+            """))
+            if receipt["status"] == "needs_review":
+                st.info("Your transport details are saved. Emissions are pending HR review.")
+            else:
+                c1, c2 = st.columns(2)
+                c1.metric("Weekly emissions", f"{receipt['weekly_kg']:,.3f} kg")
+                c2.metric("Annual emissions", f"{receipt['annual_kg']:,.3f} kg")
+            st.caption("You can update your response for this reporting period if your commute changes.")
+            left, right = st.columns(2)
+            if left.button("Edit my response", key="receipt_edit", width="stretch"):
+                st.session_state.pop("employee_submission_receipt", None)
+                st.session_state.wizard_draft["step"] = 0
+                st.rerun()
+            if right.button("Sign out", key="receipt_logout", type="primary", width="stretch"):
+                logout()
+                st.stop()
+        st.stop()
 
     # Retrieve emission factors from Supabase
     try:
@@ -809,17 +845,15 @@ if page == "Employee form":
                     .execute()
                 )
 
-                st.success(
-                    "Your commute details have been "
-                    "saved successfully!"
-                )
-
             except Exception:
 
                 st.error(
                     "Unable to save your submission. "
                     "Please try again or contact HR."
                 )
+            else:
+                st.session_state["employee_submission_receipt"] = submission.copy()
+                st.rerun()
 
 
 
