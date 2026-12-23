@@ -146,6 +146,7 @@ def apply_login_style(role):
     .ct-leaf.l1 {left:20%;top:35%;transform:rotate(12deg);}.ct-leaf.l2 {left:51%;top:19%;transform:rotate(-80deg);}.ct-leaf.l3 {left:17%;top:58%;transform:rotate(5deg);}.ct-leaf.l4 {left:49%;top:49%;transform:rotate(-85deg);}
     .ct-dot {position:absolute;width:6%;height:6%;border-radius:50%;background:#A7F3D0;box-shadow:0 0 12px #A7F3D0;animation:ct-float 4s ease-in-out infinite;}.ct-dot.d1{left:10%;top:22%;}.ct-dot.d2{right:9%;bottom:24%;animation-delay:-2s;}
     @media(prefers-reduced-motion:reduce){.ct-plant,.ct-dot{animation:none!important;}}
+    @media(max-width:700px){.block-container{min-height:100dvh;justify-content:flex-start;padding:12px!important}.st-key-login_card{padding:16px!important;border-radius:18px}.login-story{min-height:0!important;padding:16px!important;display:grid;grid-template-columns:1fr 90px;gap:6px 12px}.story-brand{font-size:16px}.story-art.ct-botanical{display:block!important;width:90px!important;grid-column:2;grid-row:1/4;margin:auto!important}.login-story h2{font-size:21px!important;margin:4px 0!important;grid-column:1}.login-story p{font-size:12px!important;margin:0;grid-column:1}.story-kicker{display:block!important;grid-column:1/-1;font-size:9px;margin-top:8px}.login-logo{width:38px;height:38px;margin-bottom:8px}.login-heading{margin-bottom:4px}.login-heading h1{font-size:25px!important}.login-heading p{margin:5px 0}.st-key-login_card [data-testid="stHorizontalBlock"]{gap:12px!important}.login-footer{margin-top:4px}}
     </style>
     """))
 
