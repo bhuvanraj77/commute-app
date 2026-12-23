@@ -1,12 +1,12 @@
-from textwrap import dedent
 import re
+from textwrap import dedent
 
 import streamlit as st
 from supabase import create_client
 
 
 # =====================================================
-# AUTHENTICATION SESSION
+# 1. AUTHENTICATION SESSION
 # =====================================================
 
 def initialize_auth():
@@ -16,6 +16,7 @@ def initialize_auth():
         "auth_role": None,
         "auth_user_id": None,
         "auth_employee_id": None,
+        "hr_authenticated": False,
         "login_page": "employee"
     }
 
@@ -44,13 +45,10 @@ def switch_login(role):
 
 
 # =====================================================
-# SUPABASE AUTHENTICATION
+# 2. SUPABASE AUTHENTICATION
 # =====================================================
 
 def authenticate(email, password):
-
-    # Create a separate client for each login attempt.
-    # Do not cache an authenticated client globally.
 
     auth_client = create_client(
         st.secrets["SUPABASE_URL"],
@@ -72,7 +70,7 @@ def authenticate(email, password):
 
 
 # =====================================================
-# FULL-SCREEN LOGIN STYLING
+# 3. MODERN LOGIN PAGE STYLING
 # =====================================================
 
 def apply_login_style(role):
@@ -83,20 +81,25 @@ def apply_login_style(role):
         else "#60A5FA"
     )
 
-    st.markdown(
-        f"""
+    glow = (
+        "rgba(16, 185, 129, 0.22)"
+        if role == "employee"
+        else "rgba(59, 130, 246, 0.22)"
+    )
+
+    st.html(dedent(f"""
         <style>
 
-        @import url(
-            'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'
-        );
+        /* ==========================================
+           FULL SCREEN ABSTRACT BACKGROUND
+        ========================================== */
 
         .stApp {{
             background:
                 radial-gradient(
                     ellipse at 10% 90%,
-                    rgba(5, 150, 105, 0.35),
-                    transparent 48%
+                    rgba(5, 150, 105, 0.30),
+                    transparent 45%
                 ),
                 radial-gradient(
                     ellipse at 90% 10%,
@@ -104,7 +107,7 @@ def apply_login_style(role):
                     transparent 48%
                 ),
                 radial-gradient(
-                    ellipse at 60% 80%,
+                    ellipse at 65% 75%,
                     rgba(14, 116, 144, 0.18),
                     transparent 45%
                 ),
@@ -113,249 +116,645 @@ def apply_login_style(role):
                     #030712,
                     #0F172A,
                     #071E23
-                );
+                ) !important;
 
-            background-size: 180% 180%;
-            animation: gradientMotion 18s ease infinite;
+            background-size: 180% 180% !important;
+
+            animation: gradientMotion
+                18s ease infinite;
+
             min-height: 100vh;
+
             color: #F8FAFC;
         }}
 
         @keyframes gradientMotion {{
+
             0% {{
                 background-position: 0% 50%;
             }}
+
             50% {{
                 background-position: 100% 50%;
             }}
+
             100% {{
                 background-position: 0% 50%;
             }}
         }}
 
-        [data-testid="stHeader"] {{
-            background: transparent;
-        }}
 
+        /* ==========================================
+           HIDE DEFAULT STREAMLIT ELEMENTS
+        ========================================== */
+
+        [data-testid="stHeader"],
         [data-testid="stToolbar"],
         [data-testid="stSidebar"],
         [data-testid="stSidebarCollapsedControl"],
         [data-testid="stSidebarCollapseButton"],
         #MainMenu,
         footer {{
+
             display: none !important;
         }}
 
-        .block-container {{
-            max-width: 460px !important;
+
+        /* ==========================================
+           CENTER LOGIN PAGE
+        ========================================== */
+
+        [data-testid="stMain"] {{
             min-height: 100vh;
             min-height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding: 2rem 1rem !important;
-            margin: auto;
         }}
 
+        .block-container {{
+
+            width: 100% !important;
+
+            max-width: 440px !important;
+
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+
+            box-sizing: border-box;
+
+            display: flex !important;
+
+            flex-direction: column !important;
+
+            justify-content: center !important;
+
+            margin: auto !important;
+
+            padding: 24px 16px !important;
+        }}
+
+        [data-testid="stVerticalBlock"] {{
+            gap: 12px !important;
+        }}
+
+
+        /* ==========================================
+           GLASSMORPHISM LOGIN CARD
+        ========================================== */
+
+        .st-key-login_card {{
+
+            background:
+                rgba(15, 23, 42, 0.84) !important;
+
+            border:
+                1px solid rgba(
+                    148, 163, 184, 0.22
+                ) !important;
+
+            border-radius: 24px !important;
+
+            padding: 26px !important;
+
+            backdrop-filter: blur(24px);
+
+            -webkit-backdrop-filter: blur(24px);
+
+            box-shadow:
+                0 30px 80px rgba(0, 0, 0, 0.42),
+                0 0 45px {glow};
+
+            box-sizing: border-box;
+        }}
+
+        .st-key-login_card
+        [data-testid="stVerticalBlockBorderWrapper"] {{
+
+            border: none !important;
+
+            background: transparent !important;
+        }}
+
+
+        /* ==========================================
+           LOGIN HEADER
+        ========================================== */
+
         .login-heading {{
+
             text-align: center;
-            margin-bottom: 22px;
-            font-family: 'Inter', sans-serif;
+
+            margin: 0 0 10px 0;
+
+            font-family:
+                Inter,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
         }}
 
         .login-logo {{
-            width: 64px;
-            height: 64px;
-            border-radius: 20px;
-            margin: 0 auto 20px auto;
+
+            width: 56px;
+
+            height: 56px;
+
+            border-radius: 17px;
+
+            margin: 0 auto 14px auto;
+
             display: flex;
+
             align-items: center;
+
             justify-content: center;
-            font-size: 28px;
-            background: rgba(255,255,255,0.06);
-            border: 1px solid rgba(255,255,255,0.12);
-            box-shadow: 0 0 30px {accent}22;
+
+            color: {accent};
+
+            background: {glow};
+
+            border:
+                1px solid rgba(
+                    255, 255, 255, 0.10
+                );
+
+            box-shadow: 0 0 28px {glow};
+        }}
+
+        .login-logo svg {{
+
+            width: 28px;
+
+            height: 28px;
         }}
 
         .login-brand {{
+
             color: {accent};
-            font-size: 11px;
+
+            font-size: 10px;
+
             font-weight: 700;
-            letter-spacing: 3px;
-            margin-bottom: 14px;
+
+            letter-spacing: 2.8px;
+
+            margin-bottom: 10px;
         }}
 
         .login-heading h1 {{
-            font-size: 30px;
-            font-weight: 800;
-            letter-spacing: -1.2px;
-            color: #F8FAFC;
-            margin: 0;
-            padding: 0;
+
+            color: #F8FAFC !important;
+
+            font-size: 28px !important;
+
+            font-weight: 750 !important;
+
+            letter-spacing: -0.9px;
+
+            line-height: 1.2;
+
+            margin: 0 !important;
+
+            padding: 0 !important;
         }}
 
         .login-heading p {{
-            color: #94A3B8;
+
+            color: #94A3B8 !important;
+
             font-size: 13px;
-            margin: 10px 0 0 0;
+
+            font-weight: 400;
+
             line-height: 1.6;
+
+            margin: 10px 0 0 0 !important;
         }}
 
-        [data-testid="stVerticalBlockBorderWrapper"] {{
-            border-radius: 24px !important;
-            border-color: rgba(
-                148, 163, 184, 0.20
-            ) !important;
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            box-shadow:
-                0 30px 80px rgba(0,0,0,0.45),
-                inset 0 1px 0 rgba(255,255,255,0.04);
-        }}
 
-        [data-testid="stVerticalBlockBorderWrapper"]
-        > div {{
-            padding: 22px !important;
-        }}
+        /* ==========================================
+           LOGIN FORM
+        ========================================== */
 
         [data-testid="stForm"] {{
-            border: none;
-            padding: 0;
+
+            border: none !important;
+
+            background: transparent !important;
+
+            padding: 0 !important;
+
+            margin: 0 !important;
         }}
 
         [data-testid="stWidgetLabel"] p {{
-            color: #CBD5E1;
-            font-weight: 500;
-            font-size: 13px;
+
+            color: #CBD5E1 !important;
+
+            font-weight: 500 !important;
+
+            font-size: 13px !important;
         }}
 
+        [data-testid="stTextInput"] {{
+
+            margin-bottom: 2px;
+        }}
+
+
+        /* ==========================================
+           INPUT FIELDS
+        ========================================== */
+
         [data-baseweb="input"] {{
+
             background: #0B1220 !important;
-            border: 1px solid #334155 !important;
+
+            border:
+                1px solid #334155 !important;
+
             border-radius: 11px !important;
-            min-height: 48px;
+
+            min-height: 46px;
+
+            overflow: hidden;
+        }}
+
+        [data-baseweb="base-input"] {{
+
+            background: #0B1220 !important;
+
+            border: none !important;
+        }}
+
+        [data-testid="stTextInput"] input {{
+
+            background-color: #0B1220 !important;
+
+            color: #F8FAFC !important;
+
+            font-size: 14px !important;
+
+            caret-color: {accent};
+        }}
+
+        [data-testid="stTextInput"]
+        input::placeholder {{
+
+            color: #64748B !important;
+
+            opacity: 1;
         }}
 
         [data-baseweb="input"]:focus-within {{
+
             border-color: {accent} !important;
-            box-shadow: 0 0 0 3px {accent}18;
+
+            box-shadow: 0 0 0 3px {glow};
         }}
 
-        input {{
-            color: #F8FAFC !important;
-            font-size: 14px !important;
+        [data-testid="stTextInput"] button {{
+
+            background: #0B1220 !important;
+
+            color: #94A3B8 !important;
+
+            border: none !important;
         }}
 
-        input::placeholder {{
-            color: #64748B !important;
+        [data-testid="stTextInput"] button:hover {{
+
+            color: {accent} !important;
         }}
+
+        input:-webkit-autofill {{
+
+            -webkit-box-shadow:
+                0 0 0 1000px #0B1220 inset !important;
+
+            -webkit-text-fill-color:
+                #F8FAFC !important;
+        }}
+
+
+        /* ==========================================
+           PRIMARY SIGN IN BUTTON
+        ========================================== */
 
         [data-testid="stFormSubmitButton"] button {{
+
             background: {accent} !important;
+
             color: #071A20 !important;
+
             border: none !important;
+
             border-radius: 11px !important;
-            min-height: 48px;
-            font-weight: 700;
-            margin-top: 10px;
-            transition: all 0.2s ease;
+
+            min-height: 46px;
+
+            font-size: 14px !important;
+
+            font-weight: 700 !important;
+
+            margin-top: 6px;
+
+            transition:
+                transform 0.2s ease,
+                box-shadow 0.2s ease,
+                filter 0.2s ease;
+        }}
+
+        [data-testid="stFormSubmitButton"]
+        button p {{
+
+            color: #071A20 !important;
+
+            font-weight: 700 !important;
         }}
 
         [data-testid="stFormSubmitButton"]
         button:hover {{
-            filter: brightness(1.10);
-            box-shadow: 0 5px 25px {accent}30;
+
+            filter: brightness(1.08);
+
+            box-shadow: 0 5px 25px {glow};
+
             transform: translateY(-1px);
         }}
 
+        [data-testid="stFormSubmitButton"]
+        button:active {{
+
+            transform: translateY(0);
+        }}
+
+
+        /* ==========================================
+           EMPLOYEE / HR SWITCH BUTTON
+        ========================================== */
+
         .stButton > button {{
-            background: transparent;
-            color: {accent};
-            border: none;
-            font-size: 13px;
+
+            background: transparent !important;
+
+            color: {accent} !important;
+
+            border: none !important;
+
+            border-radius: 8px !important;
+
+            min-height: 34px;
+
+            padding: 4px !important;
+
+            font-size: 13px !important;
+
             font-weight: 500;
         }}
 
-        .stButton > button:hover {{
-            color: #F8FAFC;
-            border: none;
+        .stButton > button p {{
+
+            color: {accent} !important;
+
+            font-size: 13px !important;
         }}
 
-        .login-footer {{
-            text-align: center;
-            font-size: 11px;
-            color: #94A3B8;
-            line-height: 1.8;
-            margin-top: 12px;
+        .stButton > button:hover {{
+
+            background:
+                rgba(255, 255, 255, 0.04)
+                !important;
         }}
+
+        .login-divider {{
+
+            height: 1px;
+
+            background:
+                rgba(148, 163, 184, 0.16);
+
+            margin: 4px 0;
+        }}
+
+
+        /* ==========================================
+           LOGIN FOOTER
+        ========================================== */
+
+        .login-footer {{
+
+            text-align: center;
+
+            color: #94A3B8;
+
+            font-size: 11px;
+
+            line-height: 1.8;
+
+            margin-top: 8px;
+        }}
+
+        .login-footer strong {{
+
+            color: #CBD5E1;
+
+            font-weight: 500;
+        }}
+
+
+        /* ==========================================
+           ALERT MESSAGES
+        ========================================== */
+
+        [data-testid="stAlert"] {{
+
+            border-radius: 10px !important;
+
+            font-size: 13px !important;
+        }}
+
+
+        /* ==========================================
+           MOBILE RESPONSIVENESS
+        ========================================== */
 
         @media (max-width: 480px) {{
 
             .block-container {{
-                padding: 1rem !important;
+
+                max-width: 100% !important;
+
+                padding: 18px 16px !important;
             }}
 
-            [data-testid="stVerticalBlockBorderWrapper"]
-            > div {{
-                padding: 12px !important;
+            .st-key-login_card {{
+
+                padding: 20px !important;
+
+                border-radius: 20px !important;
             }}
 
             .login-heading h1 {{
-                font-size: 25px;
+
+                font-size: 25px !important;
+            }}
+
+            .login-logo {{
+
+                width: 48px;
+
+                height: 48px;
+            }}
+
+            .login-heading p {{
+
+                font-size: 12px;
             }}
         }}
 
+
+        /* ==========================================
+           SMALL HEIGHT SCREENS
+        ========================================== */
+
+        @media (max-height: 650px) {{
+
+            .block-container {{
+
+                justify-content: flex-start !important;
+
+                padding-top: 18px !important;
+
+                padding-bottom: 18px !important;
+            }}
+
+            .st-key-login_card {{
+
+                padding: 18px !important;
+            }}
+
+            .login-logo {{
+
+                width: 44px;
+
+                height: 44px;
+
+                margin-bottom: 8px;
+            }}
+        }}
+
+
+        /* ==========================================
+           ACCESSIBILITY
+        ========================================== */
+
         @media (prefers-reduced-motion: reduce) {{
+
             .stApp {{
-                animation: none;
+
+                animation: none !important;
             }}
 
             * {{
+
                 transition: none !important;
             }}
         }}
 
         </style>
-        """,
-        unsafe_allow_html=True
-    )
+    """))
 
 
 # =====================================================
-# EMPLOYEE LOGIN PAGE
+# 4. EMPLOYEE LOGIN HEADER
+# =====================================================
+
+def employee_login_header():
+
+    st.html(dedent("""
+        <div class="login-heading">
+            <div class="login-logo">
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M20 4C11 3 4 8 4 15
+                             c0 3 2 5 5 5
+                             C16 20 21 13 20 4Z"/>
+                    <path d="M4 21L15 10"/>
+                    <path d="M9 16V11"/>
+                    <path d="M9 16H14"/>
+                </svg>
+            </div>
+            <div class="login-brand">
+                COMMUTETRACK
+            </div>
+            <h1>Welcome back</h1>
+            <p>
+                Sign in to your employee workspace
+                <br>
+                and track your sustainable commute.
+            </p>
+        </div>
+    """))
+
+
+# =====================================================
+# 5. HR LOGIN HEADER
+# =====================================================
+
+def hr_login_header():
+
+    st.html(dedent("""
+        <div class="login-heading">
+            <div class="login-logo">
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M12 22s8-4 8-11V5
+                             l-8-3-8 3v6
+                             c0 7 8 11 8 11Z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+            </div>
+            <div class="login-brand">
+                COMMUTETRACK ADMIN
+            </div>
+            <h1>HR Administration</h1>
+            <p>
+                Sign in to your administration
+                <br>
+                and sustainability workspace.
+            </p>
+        </div>
+    """))
+
+
+# =====================================================
+# 6. EMPLOYEE LOGIN PAGE
 # =====================================================
 
 def employee_login(database):
 
     apply_login_style("employee")
 
-    with st.container(border=True):
+    with st.container(
+        key="login_card",
+        border=False
+    ):
 
-        st.markdown(
-            """
-            <div class="login-heading">
-
-                <div class="login-logo">
-                    🌿
-                </div>
-
-                <div class="login-brand">
-                    COMMUTETRACK
-                </div>
-
-                <h1>Welcome back</h1>
-
-                <p>
-                    Sign in to your employee workspace
-                    <br>
-                    and track your sustainable commute.
-                </p>
-
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        employee_login_header()
 
         with st.form(
             "employee_login_form",
@@ -406,13 +805,15 @@ def employee_login(database):
                         email = (
                             employee_id.lower()
                             + "@"
-                            + st.secrets[
-                                "EMPLOYEE_AUTH_DOMAIN"
-                            ]
+                            + str(
+                                st.secrets[
+                                    "EMPLOYEE_AUTH_DOMAIN"
+                                ]
+                            )
                         )
 
-                        # Prevent an HR account from being
-                        # accepted through employee login.
+                        # HR accounts must not be accepted
+                        # through the employee login.
 
                         if email.lower() == str(
                             st.secrets["HR_AUTH_EMAIL"]
@@ -428,19 +829,27 @@ def employee_login(database):
                         )
 
                         if user is None:
+
                             raise ValueError(
                                 "Invalid credentials."
                             )
 
+                        # Verify that the employee exists
+                        # and is currently active.
+
                         result = (
                             database.table("employees")
                             .select("employee_id")
-                            .eq("employee_id", employee_id)
+                            .eq(
+                                "employee_id",
+                                employee_id
+                            )
                             .eq("is_active", True)
                             .execute()
                         )
 
                         if not result.data:
+
                             raise ValueError(
                                 "Employee is inactive."
                             )
@@ -463,7 +872,9 @@ def employee_login(database):
                         "or contact your administrator."
                     )
 
-        st.divider()
+        st.html(
+            '<div class="login-divider"></div>'
+        )
 
         st.button(
             "HR administrator? Sign in here →",
@@ -477,39 +888,19 @@ def employee_login(database):
 
 
 # =====================================================
-# HR LOGIN PAGE
+# 7. HR LOGIN PAGE
 # =====================================================
 
 def hr_login():
 
     apply_login_style("hr")
 
-    with st.container(border=True):
+    with st.container(
+        key="login_card",
+        border=False
+    ):
 
-        st.markdown(
-            """
-            <div class="login-heading">
-
-                <div class="login-logo">
-                    🛡️
-                </div>
-
-                <div class="login-brand">
-                    COMMUTETRACK ADMIN
-                </div>
-
-                <h1>HR Administration</h1>
-
-                <p>
-                    Sign in to your secure
-                    <br>
-                    sustainability workspace.
-                </p>
-
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        hr_login_header()
 
         with st.form(
             "hr_login_form",
@@ -595,7 +986,9 @@ def hr_login():
                         "Check your username and password."
                     )
 
-        st.divider()
+        st.html(
+            '<div class="login-divider"></div>'
+        )
 
         st.button(
             "← Back to Employee Login",
@@ -609,31 +1002,22 @@ def hr_login():
 
 
 # =====================================================
-# LOGIN FOOTER
+# 8. LOGIN FOOTER
 # =====================================================
 
 def show_login_footer():
 
-    st.markdown(
-        """
+    st.html(dedent("""
         <div class="login-footer">
-
-            CommuteTrack © 2026
+            <strong>CommuteTrack © 2026</strong>
             <br>
-
             Sustainable Mobility · Carbon Intelligence
-            <br>
-
-            Internship demonstration
-
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+    """))
 
 
 # =====================================================
-# APPLICATION ACCESS GATE
+# 9. APPLICATION ACCESS GATE
 # =====================================================
 
 def require_login(database):
@@ -659,7 +1043,7 @@ def require_login(database):
 
         employee_login(database)
 
-    # Prevent all dashboard and commute-form code
-    # from executing before successful login.
+    # Prevent the dashboard and employee commute
+    # form from loading before authentication.
 
     st.stop()
