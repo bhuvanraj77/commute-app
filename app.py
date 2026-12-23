@@ -644,6 +644,14 @@ if page == "Employee form":
       .st-key-employee_wizard [class*="st-key-modecard_"] button p {font-size:11px!important;line-height:1.25!important;}
     }
     .st-key-employee_mobile_nav {display:none;}
+    /* Desktop: keep the original profile/reporting sidebar and move navigation to the workspace. */
+    @media(min-width:701px){
+      .st-key-employee_mobile_nav {display:block;position:static;padding:0 0 10px;border-bottom:1px solid #DCE8E2;}
+      .st-key-employee_mobile_nav [data-testid="stHorizontalBlock"] {flex-wrap:nowrap;gap:8px;}
+      .st-key-employee_mobile_nav [data-testid="stColumn"] {flex:1 1 0;min-width:0;}
+      .st-key-employee_mobile_nav button {min-height:44px;padding:8px 4px;}
+      .st-key-employee_sidebar_navigation {display:none!important;}
+    }
     .emp-home {background:linear-gradient(120deg,#064e3b,#087f5b);border-radius:20px;padding:24px;color:white;}
     .emp-home h2,.emp-home p {color:white!important;}
     @media(max-width:700px){
@@ -684,9 +692,10 @@ if page == "Employee form":
                 <div class="emp-muted">Scope 3 · Category 7</div>
                 <div class="emp-tag">Employee commuting</div></div>
         """))
-        st.caption("NAVIGATION")
-        for label, icon in zip(pages, icons):
-            st.button(f"{icon} {label}", key=f"desktop_nav_{label}", type="primary" if state.employee_page == label else "secondary", width="stretch", on_click=employee_navigate, args=(label,))
+        with st.container(key="employee_sidebar_navigation"):
+            st.caption("NAVIGATION")
+            for label, icon in zip(pages, icons):
+                st.button(f"{icon} {label}", key=f"desktop_nav_{label}", type="primary" if state.employee_page == label else "secondary", width="stretch", on_click=employee_navigate, args=(label,))
         if st.button("Sign out", key="workspace_logout", width="stretch"):
             logout()
         st.caption("Internship demonstration · Fictional employee data only")
