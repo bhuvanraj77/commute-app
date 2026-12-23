@@ -602,6 +602,34 @@ if page == "Employee form":
 
         st.stop()
 
+    state = st.session_state
+    if "employee_page" not in state:
+        state.employee_page = "Home"
+    def employee_navigate(target):
+        state.employee_page = target
+    pages = ["Home", "Commute", "Impact", "Profile", "Settings"]
+    icons = ["⌂", "🚗", "🌿", "👤", "⚙"]
+    st.html("""<style>
+    .st-key-employee_mobile_nav {display:none;}
+    .emp-home {background:linear-gradient(120deg,#064e3b,#087f5b);border-radius:20px;padding:24px;color:white;}
+    .emp-home h2,.emp-home p {color:white!important;}
+    @media(max-width:700px){
+      .st-key-employee_mobile_nav {display:block;position:sticky;top:3rem;z-index:20;background:#F5F8F7;padding:6px 0;border-bottom:1px solid #DCE8E2;}
+      .st-key-employee_mobile_nav [data-testid="stHorizontalBlock"] {display:flex!important;flex-wrap:nowrap!important;gap:4px!important;}
+      .st-key-employee_mobile_nav [data-testid="stColumn"] {flex:1 1 0!important;min-width:0!important;width:auto!important;}
+      .st-key-employee_mobile_nav button {min-height:52px!important;padding:3px!important;}
+      .st-key-employee_mobile_nav button p {font-size:10px!important;white-space:pre-line;}
+      .st-key-employee_wizard [data-testid="stHorizontalBlock"] {flex-wrap:nowrap!important;gap:6px!important;}
+      .st-key-employee_wizard [data-testid="stColumn"] {flex:1 1 0!important;min-width:0!important;width:auto!important;}
+      .st-key-employee_wizard [class*="st-key-modecard_"] button {height:auto!important;min-height:76px!important;}
+      .st-key-employee_wizard [class*="st-key-modecard_"] button p {font-size:11px!important;}
+      .st-key-employee_wizard h3 {font-size:1.25rem!important;}
+      .st-key-employee_wizard {padding:12px!important;}
+    }
+    </style>""")
+    with st.container(key="employee_mobile_nav"):
+        for col, label, icon in zip(st.columns(5), pages, icons):
+            col.button(f"{icon}  \n{label}", key=f"mobile_nav_{label}", type="primary" if state.employee_page == label else "secondary", width="stretch", on_click=employee_navigate, args=(label,))
     # Render the profile using the already verified employee record.
     initials = "".join(part[0] for part in str(employee["name"]).split()[:2]).upper() or "E"
     with st.sidebar:
@@ -623,6 +651,9 @@ if page == "Employee form":
                 <div class="emp-muted">Scope 3 · Category 7</div>
                 <div class="emp-tag">Employee commuting</div></div>
         """))
+        st.caption("NAVIGATION")
+        for label, icon in zip(pages, icons):
+            st.button(f"{icon} {label}", key=f"desktop_nav_{label}", type="primary" if state.employee_page == label else "secondary", width="stretch", on_click=employee_navigate, args=(label,))
         if st.button("Sign out", key="workspace_logout", width="stretch"):
             logout()
         st.caption("Internship demonstration · Fictional employee data only")
@@ -752,6 +783,62 @@ if page == "Employee form":
                 return f"If safe and available on your route, consider {transport_label(alternative).lower()}. At the same distance and frequency, the estimated annual reduction is {annual-alt['annual_kg']:,.3f} kg CO₂e."
         return "Keep choosing the commute that works for you. If remote work is available, avoiding an occasional commute could reduce travel emissions."
 
+    # Read-only personal summary; never retrieve another employee's response.
+    if state.get("employee_reduce_motion", False):
+        st.html("<style>.st-key-employee_wizard,.emp-confirm-icon{animation:none!important}.st-key-employee_wizard button{transition:none!important;transform:none!important}</style>")
+    if state.employee_page != "Commute":
+        saved = None
+        read_failed = False
+        if state.employee_page in ("Home", "Impact"):
+            try:
+                records = fetch_rows("commute_submissions", filters={"employee_id": employee_id, "period": REPORTING_PERIOD}, order_by="id")
+                saved = records[0] if records else None
+            except Exception:
+                read_failed = True
+                st.warning("Unable to load your saved response. Please try again.")
+        if state.employee_page == "Home":
+            first_name = escape(str(employee["name"]).split()[0])
+            st.html(f'<div class="emp-home"><h2>Welcome, {first_name}!</h2><p>Every journey makes a difference.</p></div>')
+            st.caption(f"Reporting period · {REPORTING_PERIOD}")
+            st.subheader("Your response")
+            st.write("Status unavailable" if read_failed else "Awaiting HR review" if saved and saved["status"] == "needs_review" else "Response submitted" if saved else "Not submitted yet")
+            st.button("Track or update my commute →", type="primary", width="stretch", on_click=employee_navigate, args=("Commute",))
+        if state.employee_page in ("Home", "Impact"):
+            if state.employee_page == "Impact":
+                st.title("My carbon footprint")
+            if saved:
+                annual = saved.get("annual_kg")
+                if saved.get("status") == "submitted" and annual is not None:
+                    annual = float(annual)
+                    unit = state.get("employee_impact_unit", "kg CO₂e")
+                    divisor = 1000 if unit == "t CO₂e" else 1
+                    c1,c2 = st.columns(2)
+                    c1.metric("Monthly average", f"{annual/12/divisor:,.3f} {unit}")
+                    c2.metric("Annual footprint", f"{annual/divisor:,.3f} {unit}")
+                    st.caption("Saved response · 48 working weeks · monthly average = annual ÷ 12.")
+                else:
+                    st.info("A calculated footprint is not available yet.")
+                st.write("Transport: " + (transport_label(saved["transport_code"]) if saved["transport_code"] in factor_map else "Unknown"))
+            elif not read_failed:
+                st.info("Submit your commute to see your personal carbon footprint.")
+        elif state.employee_page == "Profile":
+            st.title("My profile")
+            st.html(f'<div class="emp-card"><div class="emp-profile"><div class="emp-avatar">{escape(initials)}</div><div class="emp-name">{escape(str(employee["name"]))}</div></div></div>')
+            st.write(f"Employee ID: {employee_id}")
+            st.write(f"Department: {employee['department']}")
+            st.caption("Profile information is managed by HR.")
+        elif state.employee_page == "Settings":
+            st.title("Settings")
+            def save_preferences():
+                state.employee_reduce_motion = state.pref_motion_widget
+                state.employee_impact_unit = state.pref_unit_widget
+            st.toggle("Reduce animations", value=state.get("employee_reduce_motion", False), key="pref_motion_widget", on_change=save_preferences)
+            st.radio("Home and Impact display units", ["kg CO₂e", "t CO₂e"], index=int(state.get("employee_impact_unit") == "t CO₂e"), key="pref_unit_widget", on_change=save_preferences)
+            st.caption("Preferences apply to this signed-in session. Submission calculations remain in kilograms.")
+            if st.button("Sign out", key="employee_settings_logout", width="stretch"):
+                logout()
+        st.stop()
+
     receipt = state.get("employee_submission_receipt")
     if receipt and receipt["employee_id"] == employee_id and receipt["period"] == REPORTING_PERIOD:
         with st.container(key="employee_wizard"):
@@ -770,6 +857,7 @@ if page == "Employee form":
         st.stop()
 
     st.html('<div class="emp-intro"><h1>Let’s track your commute.</h1><p>Three simple steps to understand your travel footprint.</p></div>')
+    st.html("""<style>@media(max-width:700px){[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .emp-footprint):has(> [data-testid="stColumn"] .st-key-employee_wizard){flex-direction:column!important;}[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .emp-footprint):has(> [data-testid="stColumn"] .st-key-employee_wizard)>[data-testid="stColumn"]{width:100%!important;flex:1 1 auto!important;}[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .emp-footprint):has(> [data-testid="stColumn"] .st-key-employee_wizard)>[data-testid="stColumn"]:has(.emp-footprint){order:-1;} .emp-footprint{padding:12px!important}.emp-footprint hr{margin:6px 0!important}.emp-footprint .fp-value{font-size:1.2rem!important}.st-key-employee_wizard [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important}.st-key-employee_wizard [data-testid="stColumn"]{flex:1 1 0!important;min-width:0!important;width:auto!important}.st-key-employee_wizard [class*="st-key-modecard_"] button{height:auto!important;min-height:76px!important}}</style>""")
     main, side = st.columns([2.2, 1], gap="large")
     with main, st.container(key="employee_wizard"):
         labels = ["Transport", "Details", "Review & submit"]
