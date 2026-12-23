@@ -283,6 +283,26 @@ if current_role == "hr":
     .hr-brand-icon {background:#087F5B;color:white;border-radius:9px;padding:9px;font-size:19px;}
     .hr-brand strong {font-size:17px;color:#172B26;}
     .hr-brand small {display:block;color:#64748B;font-size:12px;}
+    [data-testid="stSidebar"], [data-testid="stSidebar"] [data-testid="stSidebarContent"] {background:#fff;}
+    .st-key-hr_menu [data-testid="stVerticalBlock"] {gap:.25rem;}
+    .st-key-hr_menu button {justify-content:flex-start;border:0;min-height:40px;box-shadow:none;}
+    .st-key-hr_menu button[kind="primary"] {background:#E1F2E9!important;color:#087F5B!important;font-weight:650;}
+    .st-key-hr_menu button[kind="secondary"] {background:transparent;color:#334155;}
+    .hr-period {background:#F1F7F4;padding:14px;border-radius:12px;margin:12px 0;}
+    .hr-period small {color:#52665E;}
+    .hr-period h3 {margin:4px 0;}
+    .hr-hero {background:#064E3B;padding:24px;border-radius:16px;color:white;}
+    .hr-hero h2,.hr-hero p {color:white!important;margin:6px 0;}
+    .hr-hero small {color:#A7F3D0;letter-spacing:1px;}
+    .hr-track {height:7px;background:#367864;border-radius:9px;margin-top:16px;overflow:hidden;}
+    .hr-track span {display:block;height:100%;background:#6EE7B7;border-radius:9px;}
+    .stApp [data-testid="stAlert"], .stApp [data-testid="stAlert"] [data-baseweb="notification"] {background:#EAF3EF!important;color:#172B26!important;}
+    .stApp [data-testid="stAlert"] p {color:#172B26!important;}
+    .stApp [data-testid="stCaptionContainer"] p {color:#52665E!important;}
+    .stApp hr {border-color:#E2E8E5!important;}
+    [data-testid="stMetric"] {min-height:92px;transition:box-shadow .2s ease;}
+    [data-testid="stMetric"]:hover {box-shadow:0 4px 14px #172B2610;}
+    @media(prefers-reduced-motion:reduce){[data-testid="stMetric"]{transition:none;}}
     @media(max-width:768px){.block-container{padding:3rem 1rem 1rem;}.hero h1{font-size:1.5rem;}}
     </style>
     """))
@@ -501,17 +521,28 @@ def grouped_emission_report(
 page = "HR dashboard" if current_role == "hr" else "Employee form"
 
 if current_role == "hr":
+    hr_groups = {
+        "WORKSPACE": [("Overview", "dashboard"), ("Carbon analytics", "monitoring")],
+        "WORKFORCE": [("Employee records", "group"), ("Pending responses", "schedule"), ("Needs review", "fact_check")],
+        "REPORTING": [("Reports", "description")],
+        "PREFERENCES": [("Settings", "settings")],
+    }
+    hr_pages = [name for group in hr_groups.values() for name, _ in group]
+    if st.session_state.get("hr_page") not in hr_pages:
+        st.session_state.hr_page = "Overview"
+    def hr_navigate(name):
+        st.session_state.hr_page = name
+    hr_section = st.session_state.hr_page
     with st.sidebar:
         st.html('<div class="hr-brand"><span class="hr-brand-icon">🌿</span><div><strong>CommuteTrack</strong><small>HR workspace</small></div></div>')
-        st.caption("WORKSPACE")
-        hr_section = st.radio("Navigation", ["Overview", "Analytics", "Employee records", "Download reports"], label_visibility="collapsed", key="hr_navigation")
-        st.divider()
-        st.caption("REPORTING PERIOD")
-        st.subheader(REPORTING_PERIOD)
-        st.caption("Scope 3 · Category 7")
-        st.divider()
+        with st.container(key="hr_menu"):
+            for group, items in hr_groups.items():
+                st.caption(group)
+                for name, symbol in items:
+                    st.button(name, icon=f":material/{symbol}:", key="hr_nav_"+name, type="primary" if hr_section == name else "secondary", width="stretch", on_click=hr_navigate, args=(name,))
+        st.html(f'<div class="hr-period"><small>REPORTING PERIOD</small><h3>{escape(str(REPORTING_PERIOD))}</h3><small>Scope 3 · Category 7</small></div>')
         st.markdown("**HR Administrator**")
-        if st.button("Sign out", key="workspace_logout", width="stretch"):
+        if st.button("Sign out", key="workspace_logout", width="stretch", icon=":material/logout:"):
             logout()
         st.caption("Internship demonstration · Fictional employee data only")
 # =====================================================
@@ -1116,30 +1147,25 @@ elif current_role == "hr":
     # 9. HR DASHBOARD HEADER
     # =================================================
 
-    hero(
-        {"Overview": "Sustainability Overview", "Analytics": "Commute Analytics", "Employee records": "Employee Records", "Download reports": "Report Center"}[hr_section],
-        "Monitor employee commuting, participation "
-        "and organizational carbon emissions.",
-        "HR ANALYTICS WORKSPACE"
-    )
-
-    c1, c2, c3 = st.columns([3, 1, 1])
-
-    c1.success("HR access granted.")
-
-    if c2.button(
-        "Refresh dashboard",
-        width="stretch"
-    ):
-        st.rerun()
-
-    if c3.button(
-        "Logout",
-        width="stretch",
-        key="dashboard_logout"
-    ):
-
-        logout()
+    subtitles = {"Overview":"Your organisation’s commute performance at a glance.", "Carbon analytics":"Explore emissions and calculation coverage.", "Employee records":"Search and filter submitted commute responses.", "Pending responses":"Monitor employees awaiting submission.", "Needs review":"Inspect responses requiring emission review.", "Reports":"Export sustainability records and summaries.", "Settings":"Administrator account and reporting configuration."}
+    heading, action = st.columns([4, 1])
+    with heading:
+        hero("Sustainability overview" if hr_section == "Overview" else hr_section, subtitles[hr_section], "HR WORKSPACE / " + hr_section.upper())
+    with action:
+        if st.button("Refresh", icon=":material/refresh:", key="hr_refresh", width="stretch"):
+            st.rerun()
+    if hr_section == "Settings":
+        with st.container(border=True):
+            st.subheader("Administrator account")
+            st.markdown("**HR Administrator**")
+            st.caption("Administrator access · Contact your account administrator for credential changes.")
+        with st.container(border=True):
+            st.subheader("Reporting configuration")
+            st.write(f"Reporting period: {REPORTING_PERIOD}")
+            st.write("Working weeks: 48")
+            st.write("GHG classification: Scope 3 · Category 7")
+            st.caption("Read-only configuration.")
+        st.stop()
 
     # =================================================
     # 10. RETRIEVE DATABASE RECORDS
@@ -1456,53 +1482,101 @@ elif current_role == "hr":
     # =================================================
 
     if hr_section == "Overview":
-
-        st.subheader(
-            "Employee participation"
-        )
-
-        c1, c2, c3, c4 = st.columns(4)
-
-        c1.metric(
-            "Active employees",
-            total_employees
-        )
-
-        c2.metric(
-            "Responses received",
-            responded_count
-        )
-
-        c3.metric(
-            "Pending employees",
-            pending_count
-        )
-
-        c4.metric(
-            "Response rate",
-            f"{response_rate:.1f}%"
-        )
-
-        st.progress(
-            min(response_rate / 100, 1.0)
-        )
-
-        st.caption(
-            f"{responded_count} of "
-            f"{total_employees} active employees "
-            "have responded."
-        )
-
+        st.html(f'<div class="hr-hero"><small>EMPLOYEE PARTICIPATION</small><h2>{response_rate:.1f}%</h2><p>{responded_count} of {total_employees} active employees responded</p><div class="hr-track"><span style="width:{max(0,min(response_rate,100)):.2f}%"></span></div></div>')
+        cols = st.columns(4)
+        for col, label, value in zip(cols, ["Active employees", "Responses received", "Annual footprint", "Pending employees"], [total_employees, responded_count, f"{format_number(annual_tonnes)} t" if annual_tonnes is not None else "N/A", pending_count]):
+            col.metric(label, value)
         if unclassified_count > 0:
+            st.warning(f"{unclassified_count} response(s) contain unexpected or incomplete emission data.")
 
-            st.warning(
-                f"{unclassified_count} response(s) "
-                "contain unexpected or incomplete "
-                "emission data."
+        with st.container(border=True):
+
+            st.markdown(
+                "#### Employee response status"
             )
 
-        st.divider()
+            status_df = pd.DataFrame({
+                "Status": [
+                    "Calculated",
+                    "Needs review",
+                    "Pending",
+                    "Data issue"
+                ],
+                "Employees": [
+                    calculated_count,
+                    review_count,
+                    pending_count,
+                    max(unclassified_count, 0)
+                ]
+            })
 
+            status_df = status_df[
+                status_df["Employees"] > 0
+            ]
+
+            if not status_df.empty:
+
+                fig = go.Figure(
+                    data=[
+                        go.Pie(
+                            labels=status_df["Status"],
+                            values=status_df["Employees"],
+                            hole=0.72,
+                            sort=False,
+                            marker=dict(
+                                colors=[
+                                    {
+                                        "Calculated": GREEN,
+                                        "Needs review": AMBER,
+                                        "Pending": "#64748B",
+                                        "Data issue": "#F87171"
+                                    }[status]
+                                    for status
+                                    in status_df["Status"]
+                                ]
+                            ),
+                            textinfo="percent",
+                            hovertemplate=(
+                                "%{label}: "
+                                "%{value} employees"
+                                "<extra></extra>"
+                            )
+                        )
+                    ]
+                )
+
+                fig.add_annotation(
+                    text=(
+                        f"<b>{total_employees}</b>"
+                        "<br>Employees"
+                    ),
+                    x=0.5,
+                    y=0.5,
+                    showarrow=False,
+                    font=dict(
+                        size=20,
+                        color=TEXT
+                    )
+                )
+
+                show_chart(
+                    fig,
+                    "response_donut"
+                )
+
+            else:
+
+                st.info(
+                    "No employee data available."
+                )
+
+        st.button("View carbon analytics", icon=":material/arrow_forward:", key="hr_to_analytics", on_click=hr_navigate, args=("Carbon analytics",))
+
+    # =================================================
+    # 15. INTERACTIVE ANALYTICS
+    # =================================================
+
+    if hr_section == "Carbon analytics":
         st.subheader(
             "Carbon emission performance"
         )
@@ -1560,156 +1634,59 @@ elif current_role == "hr":
             "records are not treated as zero emissions."
         )
 
-        st.divider()
 
-        st.subheader(
-            "Participation and emissions coverage"
-        )
+        with st.container(border=True):
 
-        left, right = st.columns(2)
+            st.markdown(
+                "#### Calculated emissions coverage (active workforce)"
+            )
 
-        with left:
+            coverage = (
+                calculated_count
+                / total_employees
+                * 100
+                if total_employees > 0
+                else 0
+            )
 
-            with st.container(border=True):
-
-                st.markdown(
-                    "#### Employee response status"
-                )
-
-                status_df = pd.DataFrame({
-                    "Status": [
-                        "Calculated",
-                        "Needs review",
-                        "Pending",
-                        "Data issue"
-                    ],
-                    "Employees": [
-                        calculated_count,
-                        review_count,
-                        pending_count,
-                        max(unclassified_count, 0)
-                    ]
-                })
-
-                status_df = status_df[
-                    status_df["Employees"] > 0
-                ]
-
-                if not status_df.empty:
-
-                    fig = go.Figure(
-                        data=[
-                            go.Pie(
-                                labels=status_df["Status"],
-                                values=status_df["Employees"],
-                                hole=0.72,
-                                sort=False,
-                                marker=dict(
-                                    colors=[
-                                        {
-                                            "Calculated": GREEN,
-                                            "Needs review": AMBER,
-                                            "Pending": "#64748B",
-                                            "Data issue": "#F87171"
-                                        }[status]
-                                        for status
-                                        in status_df["Status"]
-                                    ]
-                                ),
-                                textinfo="percent",
-                                hovertemplate=(
-                                    "%{label}: "
-                                    "%{value} employees"
-                                    "<extra></extra>"
-                                )
-                            )
-                        ]
-                    )
-
-                    fig.add_annotation(
-                        text=(
-                            f"<b>{total_employees}</b>"
-                            "<br>Employees"
-                        ),
-                        x=0.5,
-                        y=0.5,
-                        showarrow=False,
-                        font=dict(
-                            size=20,
-                            color=TEXT
-                        )
-                    )
-
-                    show_chart(
-                        fig,
-                        "response_donut"
-                    )
-
-                else:
-
-                    st.info(
-                        "No employee data available."
-                    )
-
-        with right:
-
-            with st.container(border=True):
-
-                st.markdown(
-                    "#### Calculated emissions coverage"
-                )
-
-                coverage = (
-                    calculated_count
-                    / total_employees
-                    * 100
-                    if total_employees > 0
-                    else 0
-                )
-
-                fig = go.Figure(
-                    go.Indicator(
-                        mode="gauge+number",
-                        value=coverage,
-                        number={
-                            "suffix": "%",
-                            "valueformat": ".1f"
+            fig = go.Figure(
+                go.Indicator(
+                    mode="gauge+number",
+                    value=coverage,
+                    number={
+                        "suffix": "%",
+                        "valueformat": ".1f"
+                    },
+                    gauge={
+                        "axis": {
+                            "range": [0, 100]
                         },
-                        gauge={
-                            "axis": {
-                                "range": [0, 100]
-                            },
-                            "bar": {
-                                "color": GREEN
-                            },
-                            "bgcolor": BORDER,
-                            "borderwidth": 0,
-                            "steps": [
-                                {
-                                    "range": [0, 100],
-                                    "color": BORDER
-                                }
-                            ]
-                        }
-                    )
+                        "bar": {
+                            "color": GREEN
+                        },
+                        "bgcolor": BORDER,
+                        "borderwidth": 0,
+                        "steps": [
+                            {
+                                "range": [0, 100],
+                                "color": BORDER
+                            }
+                        ]
+                    }
                 )
+            )
 
-                show_chart(
-                    fig,
-                    "coverage_gauge"
-                )
+            show_chart(
+                fig,
+                "coverage_gauge"
+            )
 
-                st.caption(
-                    f"{calculated_count} of "
-                    f"{total_employees} active employees "
-                    "have calculated emissions."
-                )
+            st.caption(
+                f"{calculated_count} of "
+                f"{total_employees} active employees "
+                "have calculated emissions."
+            )
 
-    # =================================================
-    # 15. INTERACTIVE ANALYTICS
-    # =================================================
-
-    if hr_section == "Analytics":
 
         st.subheader(
             "Commute intelligence"
@@ -1861,203 +1838,194 @@ elif current_role == "hr":
     # 16. EMPLOYEE RECORDS
     # =================================================
 
-    if hr_section == "Employee records":
+    if hr_section == 'Employee records':
 
-        st.subheader(
-            "Employee response management"
-        )
+        if report_df.empty:
 
-        all_tab, pending_tab, review_tab = st.tabs([
-            f"All responses ({responded_count})",
-            f"Pending ({pending_count})",
-            f"Needs review ({review_count})"
-        ])
+            st.info(
+                "No responses received yet."
+            )
 
-        with all_tab:
+        else:
 
-            if report_df.empty:
+            left, right = st.columns(2)
 
-                st.info(
-                    "No responses received yet."
+            department_options = [
+                "All departments"
+            ] + sorted(
+                report_df["department"]
+                .dropna()
+                .unique()
+                .tolist()
+            )
+
+            with left:
+
+                selected_department = st.selectbox(
+                    "Filter by department",
+                    department_options
                 )
 
-            else:
+            with right:
 
-                left, right = st.columns(2)
+                search = st.text_input(
+                    "Search employee name or ID",
+                    placeholder="Example: DW001"
+                ).strip()
 
-                department_options = [
-                    "All departments"
-                ] + sorted(
-                    report_df["department"]
-                    .dropna()
-                    .unique()
-                    .tolist()
-                )
+            filtered_df = report_df.copy()
 
-                with left:
+            if selected_department != "All departments":
 
-                    selected_department = st.selectbox(
-                        "Filter by department",
-                        department_options
+                filtered_df = filtered_df[
+                    filtered_df["department"]
+                    == selected_department
+                ]
+
+            if search:
+
+                filtered_df = filtered_df[
+                    filtered_df["name"]
+                    .fillna("")
+                    .str.contains(
+                        search,
+                        case=False,
+                        regex=False
                     )
+                    |
+                    filtered_df["employee_id"]
+                    .astype(str)
+                    .str.contains(
+                        search,
+                        case=False,
+                        regex=False
+                    )
+                ]
 
-                with right:
+            st.caption(
+                f"Showing {len(filtered_df)} of "
+                f"{responded_count} responses"
+            )
 
-                    search = st.text_input(
-                        "Search employee name or ID",
-                        placeholder="Example: DW001"
-                    ).strip()
+            st.dataframe(
+                filtered_df[display_columns],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "employee_id": "Employee ID",
+                    "name": "Employee name",
+                    "department": "Department",
+                    "transport": "Transport",
+                    "one_way_km":
+                        st.column_config.NumberColumn(
+                            "Distance (km)",
+                            format="%.2f"
+                        ),
+                    "days_per_week":
+                        "Days / week",
+                    "occupants":
+                        "Occupants",
+                    "weekly_kg":
+                        st.column_config.NumberColumn(
+                            "Weekly CO₂e (kg)",
+                            format="%.3f"
+                        ),
+                    "annual_kg":
+                        st.column_config.NumberColumn(
+                            "Annual CO₂e (kg)",
+                            format="%.3f"
+                        ),
+                    "status": "Status",
+                    "submitted_at": "Submitted at"
+                }
+            )
 
-                filtered_df = report_df.copy()
+            download_report(
+                "Download filtered responses",
+                filtered_df[display_columns],
+                f"filtered_responses_{REPORTING_PERIOD}.csv",
+                "filtered_download"
+            )
 
-                if selected_department != "All departments":
 
-                    filtered_df = filtered_df[
-                        filtered_df["department"]
-                        == selected_department
-                    ]
+    if hr_section == 'Pending responses':
 
-                if search:
+        if pending_df.empty:
 
-                    filtered_df = filtered_df[
-                        filtered_df["name"]
-                        .fillna("")
-                        .str.contains(
-                            search,
-                            case=False,
-                            regex=False
-                        )
-                        |
-                        filtered_df["employee_id"]
-                        .astype(str)
-                        .str.contains(
-                            search,
-                            case=False,
-                            regex=False
-                        )
-                    ]
+            st.success(
+                "All active employees have responded."
+            )
 
-                st.caption(
-                    f"Showing {len(filtered_df)} of "
-                    f"{responded_count} responses"
-                )
+        else:
 
-                st.dataframe(
-                    filtered_df[display_columns],
-                    width="stretch",
-                    hide_index=True,
-                    column_config={
-                        "employee_id": "Employee ID",
-                        "name": "Employee name",
-                        "department": "Department",
-                        "transport": "Transport",
-                        "one_way_km":
-                            st.column_config.NumberColumn(
-                                "Distance (km)",
-                                format="%.2f"
-                            ),
-                        "days_per_week":
-                            "Days / week",
-                        "occupants":
-                            "Occupants",
-                        "weekly_kg":
-                            st.column_config.NumberColumn(
-                                "Weekly CO₂e (kg)",
-                                format="%.3f"
-                            ),
-                        "annual_kg":
-                            st.column_config.NumberColumn(
-                                "Annual CO₂e (kg)",
-                                format="%.3f"
-                            ),
-                        "status": "Status",
-                        "submitted_at": "Submitted at"
-                    }
-                )
+            st.warning(
+                f"{pending_count} employees "
+                "have not yet submitted."
+            )
 
-                download_report(
-                    "Download filtered responses",
-                    filtered_df[display_columns],
-                    f"filtered_responses_{REPORTING_PERIOD}.csv",
-                    "filtered_download"
-                )
+            st.dataframe(
+                pending_df[[
+                    "employee_id",
+                    "name",
+                    "department"
+                ]],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "employee_id": "Employee ID",
+                    "name": "Employee name",
+                    "department": "Department"
+                }
+            )
 
-        with pending_tab:
 
-            if pending_df.empty:
+    if hr_section == 'Needs review':
 
-                st.success(
-                    "All active employees have responded."
-                )
+        if review_df.empty:
 
-            else:
+            st.success(
+                "No records require manual review."
+            )
 
-                st.warning(
-                    f"{pending_count} employees "
-                    "have not yet submitted."
-                )
+        else:
 
-                st.dataframe(
-                    pending_df[[
-                        "employee_id",
-                        "name",
-                        "department"
-                    ]],
-                    width="stretch",
-                    hide_index=True,
-                    column_config={
-                        "employee_id": "Employee ID",
-                        "name": "Employee name",
-                        "department": "Department"
-                    }
-                )
+            st.warning(
+                f"{review_count} response(s) "
+                "require manual emission review."
+            )
 
-        with review_tab:
+            st.dataframe(
+                review_df[[
+                    "employee_id",
+                    "name",
+                    "department",
+                    "transport",
+                    "other_description",
+                    "one_way_km",
+                    "days_per_week",
+                    "status"
+                ]],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "employee_id": "Employee ID",
+                    "name": "Employee name",
+                    "department": "Department",
+                    "transport": "Transport",
+                    "other_description":
+                        "Transport description",
+                    "one_way_km": "Distance (km)",
+                    "days_per_week": "Days / week",
+                    "status": "Status"
+                }
+            )
 
-            if review_df.empty:
-
-                st.success(
-                    "No records require manual review."
-                )
-
-            else:
-
-                st.warning(
-                    f"{review_count} response(s) "
-                    "require manual emission review."
-                )
-
-                st.dataframe(
-                    review_df[[
-                        "employee_id",
-                        "name",
-                        "department",
-                        "transport",
-                        "other_description",
-                        "one_way_km",
-                        "days_per_week",
-                        "status"
-                    ]],
-                    width="stretch",
-                    hide_index=True,
-                    column_config={
-                        "employee_id": "Employee ID",
-                        "name": "Employee name",
-                        "department": "Department",
-                        "transport": "Transport",
-                        "other_description":
-                            "Transport description",
-                        "one_way_km": "Distance (km)",
-                        "days_per_week": "Days / week",
-                        "status": "Status"
-                    }
-                )
 
     # =================================================
     # 17. CSV REPORT CENTER
     # =================================================
 
-    if hr_section == "Download reports":
+    if hr_section == "Reports":
 
         st.subheader(
             "Sustainability report center"
