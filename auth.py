@@ -117,6 +117,35 @@ def apply_login_style(role):
     .stApp input,.stApp textarea {caret-color:#087F5B;}
     @media(max-width:700px){.block-container{padding:20px 12px!important;}.st-key-login_card{padding:20px;}.login-story{min-height:auto;padding:22px;}.story-art,.story-kicker{display:none;}.login-story h2{font-size:23px;margin:12px 0;}.st-key-login_card [data-testid="stHorizontalBlock"]{flex-wrap:wrap;gap:20px;}.st-key-login_card [data-testid="stColumn"]{width:100%!important;flex:1 1 100%!important;min-width:0!important;}}
     @media(max-height:650px){.block-container{justify-content:flex-start;}}
+
+    .login-story {position:relative;overflow:hidden;isolation:isolate;min-height:480px;background:linear-gradient(145deg,#064E3B,#087F5B,#064E3B);background-size:200% 200%;animation:ct-gradient 12s ease infinite;}
+    .login-story::before,.login-story::after {content:"";position:absolute;z-index:-1;border:1px solid #ffffff25;border-radius:50%;width:300px;height:300px;pointer-events:none;}
+    .login-story::before {top:-140px;right:-90px;} .login-story::after {bottom:-180px;left:-80px;}
+    .story-art {display:block!important;width:min(100%,190px);height:auto;margin:14px auto;filter:drop-shadow(0 12px 16px #003d3050);animation:ct-float 5s ease-in-out infinite;}
+    .story-art .leaf-group {transform-origin:80px 130px;animation:ct-sway 5s ease-in-out infinite;}
+    .story-art .orbit {transform-origin:80px 80px;animation:ct-orbit 18s linear infinite;}
+    .st-key-login_card {animation:ct-enter .45s ease-out;}
+    .st-key-login_card button {transition:background .2s,box-shadow .2s,transform .2s;}
+    .st-key-login_card button:hover:not(:disabled) {transform:translateY(-1px);}
+    .st-key-login_card [data-baseweb="input"] {outline:none!important;border:1px solid #CBDAD3!important;box-shadow:none!important;}
+    .st-key-login_card [data-baseweb="input"]:focus-within {border-color:#087F5B!important;box-shadow:0 0 0 3px #087F5B22!important;}
+    .st-key-login_card [data-baseweb="input"] > div,.st-key-login_card [data-baseweb="base-input"],.st-key-login_card [data-testid="stTextInput"] button {background:#fff!important;box-shadow:none!important;border:0!important;}
+    @keyframes ct-gradient {0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+    @keyframes ct-float {0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+    @keyframes ct-sway {0%,100%{transform:rotate(-3deg);}50%{transform:rotate(4deg);}}
+    @keyframes ct-orbit {to{transform:rotate(360deg);}}
+    @keyframes ct-enter {from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+    @media(max-width:700px){.login-story{min-height:auto;}.story-art{width:110px;}.story-kicker{display:block;}}
+    @media(prefers-reduced-motion:reduce){.login-story,.story-art,.story-art .leaf-group,.story-art .orbit,.st-key-login_card{animation:none!important;}.st-key-login_card button{transition:none!important;}}
+
+    .ct-botanical {position:relative;aspect-ratio:1;height:auto;border-radius:50%;background:#ffffff0d;border:1px solid #ffffff20;}
+    .ct-ring {position:absolute;inset:13%;border:1px solid #ffffff30;border-radius:50%;}
+    .ct-plant {position:absolute;inset:0;transform-origin:50% 85%;animation:ct-sway 5s ease-in-out infinite;}
+    .ct-stem {position:absolute;left:49%;top:23%;height:63%;width:3%;background:#A7F3D0;border-radius:50%;transform:rotate(12deg);}
+    .ct-leaf {position:absolute;width:34%;height:23%;background:linear-gradient(135deg,#A7F3D0,#34D399);border-radius:0 80% 0 80%;box-shadow:inset 0 -2px 0 #ffffff30;}
+    .ct-leaf.l1 {left:20%;top:35%;transform:rotate(12deg);}.ct-leaf.l2 {left:51%;top:19%;transform:rotate(-80deg);}.ct-leaf.l3 {left:17%;top:58%;transform:rotate(5deg);}.ct-leaf.l4 {left:49%;top:49%;transform:rotate(-85deg);}
+    .ct-dot {position:absolute;width:6%;height:6%;border-radius:50%;background:#A7F3D0;box-shadow:0 0 12px #A7F3D0;animation:ct-float 4s ease-in-out infinite;}.ct-dot.d1{left:10%;top:22%;}.ct-dot.d2{right:9%;bottom:24%;animation-delay:-2s;}
+    @media(prefers-reduced-motion:reduce){.ct-plant,.ct-dot{animation:none!important;}}
     </style>
     """))
 
@@ -125,15 +154,7 @@ def login_story():
     st.html(dedent("""
     <section class="login-story">
       <div class="story-brand">🌿 CommuteTrack</div>
-      <svg class="story-art" viewBox="0 0 160 160" aria-hidden="true">
-        <circle cx="80" cy="80" r="76" fill="#FFFFFF" opacity=".08"/>
-        <circle cx="80" cy="80" r="58" fill="#FFFFFF" opacity=".08"/>
-        <path d="M79 130 Q76 75 115 33" stroke="#A7F3D0" stroke-width="4" fill="none"/>
-        <path d="M83 92 Q29 96 27 45 Q75 44 83 92" fill="#34D399"/>
-        <path d="M91 72 Q89 24 135 20 Q138 65 91 72" fill="#A7F3D0"/>
-        <path d="M79 119 Q36 121 37 88 Q73 87 79 119" fill="#6EE7B7"/>
-        <path d="M83 111 Q114 75 137 92 Q122 126 83 111" fill="#10B981"/>
-      </svg>
+      <div class="story-art ct-botanical" aria-hidden="true"><div class="ct-ring"></div><div class="ct-plant"><i class="ct-stem"></i><i class="ct-leaf l1"></i><i class="ct-leaf l2"></i><i class="ct-leaf l3"></i><i class="ct-leaf l4"></i></div><i class="ct-dot d1"></i><i class="ct-dot d2"></i></div>
       <h2>Every journey makes a difference.</h2>
       <p>Measure your commute. Understand your impact. Build a sustainable workplace.</p>
       <div class="story-kicker">CARBON INTELLIGENCE PLATFORM</div>
