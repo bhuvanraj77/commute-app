@@ -1,4 +1,5 @@
 import re
+from uuid import uuid4
 from textwrap import dedent
 
 import streamlit as st
@@ -811,8 +812,12 @@ def employee_login(database):
             )
 
         if submitted:
+            attempt = uuid4().hex[:10]
+            stage = "form_submitted"
+            print(f"[employee-auth {attempt}] {stage}", flush=True)
 
             if not employee_id or not password:
+                print(f"[employee-auth {attempt}] missing_input", flush=True)
 
                 st.error(
                     "Enter your employee ID and password."
@@ -823,6 +828,7 @@ def employee_login(database):
                 employee_id
             ):
 
+                print(f"[employee-auth {attempt}] invalid_id_format", flush=True)
                 st.error(
                     "Invalid employee ID or password."
                 )
@@ -833,6 +839,8 @@ def employee_login(database):
 
                     with st.spinner("Signing in..."):
 
+                        stage = "email_mapping"
+                        print(f"[employee-auth {attempt}] {stage}", flush=True)
                         email = (
                             employee_id.lower()
                             + "@"
@@ -854,10 +862,25 @@ def employee_login(database):
                                 "Invalid employee account."
                             )
 
-                        user = authenticate(
-                            email,
-                            password
+                        stage = "auth_client_creation"
+                        print(f"[employee-auth {attempt}] {stage}", flush=True)
+                        auth_client = create_client(
+                            st.secrets["SUPABASE_URL"],
+                            st.secrets["SUPABASE_AUTH_KEY"]
                         )
+                        stage = "auth_request"
+                        print(f"[employee-auth {attempt}] {stage}", flush=True)
+                        response = auth_client.auth.sign_in_with_password({
+                            "email": email,
+                            "password": password
+                        })
+                        stage = "auth_response"
+                        print(f"[employee-auth {attempt}] {stage}", flush=True)
+                        user = response.user
+                        if not user or not response.session:
+                            user = None
+                        elif (user.email or "").lower() != email.lower():
+                            user = None
 
                         if user is None:
 
@@ -868,6 +891,8 @@ def employee_login(database):
                         # Verify that the employee exists
                         # and is currently active.
 
+                        stage = "employee_lookup"
+                        print(f"[employee-auth {attempt}] {stage}", flush=True)
                         result = (
                             database.table("employees")
                             .select("employee_id")
@@ -885,6 +910,8 @@ def employee_login(database):
                                 "Employee is inactive."
                             )
 
+                    stage = "session_creation"
+                    print(f"[employee-auth {attempt}] {stage}", flush=True)
                     st.session_state.update({
                         "authenticated": True,
                         "auth_role": "employee",
@@ -893,14 +920,29 @@ def employee_login(database):
                         "hr_authenticated": False
                     })
 
+                    print(f"[employee-auth {attempt}] success", flush=True)
                     st.rerun()
 
-                except Exception:
+                except Exception as exc:
+                    # Log only allowlisted error codes, never raw exception text.
+                    allowed_codes = {
+                        "invalid_credentials", "email_not_confirmed",
+                        "user_banned", "over_request_rate_limit",
+                        "unexpected_failure", "42501", "PGRST301",
+                        "PGRST205", "PGRST204", "42P01"
+                    }
+                    code = getattr(exc, "code", None)
+                    safe_code = code if isinstance(code, str) and code in allowed_codes else "unclassified"
+                    print(
+                        f"[employee-auth {attempt}] failed stage={stage} "
+                        f"type={type(exc).__name__} code={safe_code}",
+                        flush=True
+                    )
 
                     st.error(
                         "Unable to sign in. Check your "
                         "employee ID and password, "
-                        "or contact your administrator."
+                        f"or contact your administrator. Reference: {attempt}"
                     )
 
         st.html(
