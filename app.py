@@ -627,35 +627,35 @@ if page == "Employee form":
             logout()
         st.caption("Internship demonstration · Fictional employee data only")
 
-    # Show a receipt only after the existing database write succeeds.
-    receipt = st.session_state.get("employee_submission_receipt")
-    if receipt and receipt["employee_id"] == employee_id and receipt["period"] == REPORTING_PERIOD:
-        with st.container(key="employee_wizard"):
-            st.html(dedent(f"""
-                <div class="emp-confirm" role="status">
-                    <div class="emp-confirm-icon" aria-hidden="true">✓</div>
-                    <h2>Commute details submitted!</h2>
-                    <p>Thank you, {escape(str(employee['name']))}. Your response has been saved successfully.</p>
-                </div>
-                <div class="emp-confirm-ref"><strong>{escape(str(employee_id))}</strong> · Reporting period {escape(str(REPORTING_PERIOD))}</div>
-            """))
-            if receipt["status"] == "needs_review":
-                st.info("Your transport details are saved. Emissions are pending HR review.")
-            else:
-                c1, c2 = st.columns(2)
-                c1.metric("Weekly emissions", f"{receipt['weekly_kg']:,.3f} kg")
-                c2.metric("Annual emissions", f"{receipt['annual_kg']:,.3f} kg")
-            st.caption("You can update your response for this reporting period if your commute changes.")
-            left, right = st.columns(2)
-            if left.button("Edit my response", key="receipt_edit", width="stretch"):
-                st.session_state.pop("employee_submission_receipt", None)
-                st.session_state.wizard_draft["step"] = 0
-                st.rerun()
-            if right.button("Sign out", key="receipt_logout", type="primary", width="stretch"):
-                logout()
-                st.stop()
-        st.stop()
-
+    st.html("""<style>
+    .block-container {max-width:1250px;padding-top:3.5rem;}
+    .emp-intro {background:linear-gradient(115deg,#064e3b,#087f5b);border-radius:20px;padding:24px 28px;margin-bottom:8px;box-shadow:0 8px 24px #064e3b18;}
+    .emp-intro h1 {color:white!important;font-size:clamp(1.5rem,3vw,2.2rem);margin:0;padding:0;}
+    .emp-intro p {color:#d1fae5!important;margin:8px 0 0;}
+    .wizard-steps {grid-template-columns:repeat(3,1fr);margin:0 0 16px;}
+    .wizard-step {font-size:13px;padding:10px 2px;}
+    .wizard-step span {display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#eaf3ef;margin-right:5px;}
+    .wizard-step.active span {background:#087f5b;color:white;}
+    .st-key-employee_wizard {box-shadow:0 8px 30px #173d2609;animation:empEnter .3s ease-out;}
+    .emp-group {font-size:11px;font-weight:800;letter-spacing:1px;color:#52665e;margin:10px 0 0;}
+    .st-key-employee_wizard [class*="st-key-modecard_"] button {min-height:104px;height:104px;white-space:normal;padding:10px 6px;transition:transform .18s,box-shadow .18s,background .18s;}
+    .st-key-employee_wizard [class*="st-key-modecard_"] button p {white-space:pre-line;font-size:13px;line-height:1.45;}
+    .st-key-employee_wizard [class*="st-key-modecard_"] button[kind="primary"] {background:#e0f2e9!important;color:#065f46!important;border:2px solid #087f5b;}
+    .st-key-employee_wizard button:not(:disabled):hover {transform:translateY(-2px);box-shadow:0 5px 12px #087f5b18;border-color:#087f5b;}
+    .st-key-employee_wizard button:focus-visible {outline:3px solid #087f5b;outline-offset:3px;}
+    .st-key-employee_wizard button:disabled {background:#e5ebe8!important;color:#52665e!important;border-color:#dce8e2!important;opacity:.8;}
+    .emp-footprint {background:white;border:1px solid #dce8e2;border-radius:18px;padding:22px;box-shadow:0 6px 24px #173d2609;}
+    .emp-footprint h3 {font-size:19px;margin:0 0 8px;}
+    .emp-footprint .fp-value {font-size:clamp(1.4rem,2.5vw,2rem);font-weight:800;color:#087f5b;overflow-wrap:anywhere;}
+    .emp-footprint .fp-label {font-size:13px;color:#52665e;}
+    .emp-footprint hr {border:0;border-top:1px solid #dce8e2;margin:16px 0;}
+    .emp-tip {background:#edf7f2;border:1px solid #cce5d8;border-radius:14px;padding:18px;color:#172b26;line-height:1.6;}
+    .emp-confirm-icon {animation:empPop .45s ease-out;}
+    @keyframes empEnter {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes empPop {from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+    @media(max-width:700px){.block-container{padding:3rem .8rem 1rem}.emp-intro{padding:18px}.wizard-step span{display:grid;margin:0 auto 5px}.st-key-employee_wizard [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important}.st-key-employee_wizard [data-testid="stColumn"]{min-width:0!important;flex:1 1 42%!important;}.st-key-employee_wizard [class*="st-key-modecard_"] button{min-height:96px;height:96px;}}
+    @media(prefers-reduced-motion:reduce){.st-key-employee_wizard,.emp-confirm-icon{animation:none}.st-key-employee_wizard button{transition:none!important;transform:none!important;}}
+    </style>""")
     # Retrieve emission factors from Supabase
     try:
 
@@ -698,44 +698,109 @@ if page == "Employee form":
         return row["mode"]
 
 
-    head, signout = st.columns([4, 1])
-    head.title("Your commute")
-    if signout.button("Sign out", key="employee_logout", width="stretch"):
-        logout()
-        st.stop()
-    st.caption(f"Welcome, {employee['name']} · {employee_id} · {employee['department']} · {REPORTING_PERIOD}")
     state = st.session_state
     if "wizard_draft" not in state:
         state.wizard_draft = {"step": 0, "transport": None, "distance": 10.0, "days": 5, "occupants": {}, "other": ""}
     draft = state.wizard_draft
+    draft["step"] = min(2, max(0, draft["step"]))
+    if draft["transport"] not in factor_map:
+        draft["step"] = 0
     step = draft["step"]
+
     def move_to(target):
         draft["step"] = target
         st.rerun()
 
-    with st.container(key="employee_wizard"):
-        labels = ["Transport", "Details", "Review", "Submit"]
-        st.html('<div class="wizard-steps">' + ''.join(f'<div class="wizard-step {"active" if i <= step else ""}">{i+1}. {label}</div>' for i,label in enumerate(labels)) + '</div>')
+    def footprint_panel(emissions, provisional=False):
+        annual = emissions["annual_kg"] if emissions and emissions["status"] != "needs_review" else None
+        monthly_text = f"{annual / 12:,.3f}" if annual is not None else "—"
+        annual_text = f"{annual:,.3f}" if annual is not None else "—"
+        note = ("Pending HR review; no factor is assigned." if emissions and emissions["status"] == "needs_review" else
+                "Choose a transport mode to begin." if emissions is None else
+                "Preview using draft distance and travel days. Confirm them in Details." if provisional else
+                "Based on your current commute details.")
+        st.html(f"""<div class="emp-footprint"><h3>🌿 Your carbon footprint</h3><div class="fp-label">Estimated commuting emissions</div><hr>
+        <div class="fp-label">Monthly average</div><div class="fp-value">{monthly_text}</div><div class="fp-label">kg CO₂e / month</div><hr>
+        <div class="fp-label">Annual footprint</div><div class="fp-value">{annual_text}</div><div class="fp-label">kg CO₂e / year</div><hr>
+        <div class="fp-label">{escape(note)}<br>48 working weeks · annual ÷ 12 for monthly average.</div></div>""")
+
+    def suggestion(receipt):
+        code = receipt["transport_code"]
+        annual = receipt["annual_kg"]
+        if receipt["status"] == "needs_review":
+            return "If a shared shuttle or public transport is available, consider whether it fits your route. Your current footprint is awaiting HR review, so savings cannot yet be estimated."
+        if annual == 0:
+            return "Your current commute already has zero operational emissions under this methodology. Keep walking or cycling whenever it is safe and practical."
+        if code.startswith("car_") and receipt["occupants"] < 7:
+            candidate = factor_map.get(code)
+            if candidate and candidate["basis"] == "vehicle":
+                try:
+                    alt = calculate_emissions(one_way_km=receipt["one_way_km"], days_per_week=receipt["days_per_week"], occupants=receipt["occupants"]+1, kg_per_km=candidate["kg_per_km"], basis=candidate["basis"])
+                    if alt["annual_kg"] is not None and alt["annual_kg"] < annual:
+                        return f"If your vehicle has a spare seat and a colleague shares your route, carpooling with one more person could reduce your estimated annual footprint by {annual-alt['annual_kg']:,.3f} kg CO₂e, assuming the same vehicle, distance and travel days."
+                except ValueError:
+                    pass
+        for alternative in (["walk_cycle", "metro", "train", "bus"] if receipt["one_way_km"] <= 3 else ["metro", "train", "bus"]):
+            factor = factor_map.get(alternative)
+            if not factor or alternative == code or factor["basis"] not in ("passenger", "zero"):
+                continue
+            try:
+                alt = calculate_emissions(one_way_km=receipt["one_way_km"], days_per_week=receipt["days_per_week"], occupants=1, kg_per_km=factor["kg_per_km"], basis=factor["basis"])
+            except ValueError:
+                continue
+            if alt["annual_kg"] is not None and alt["annual_kg"] < annual:
+                return f"If safe and available on your route, consider {transport_label(alternative).lower()}. At the same distance and frequency, the estimated annual reduction is {annual-alt['annual_kg']:,.3f} kg CO₂e."
+        return "Keep choosing the commute that works for you. If remote work is available, avoiding an occasional commute could reduce travel emissions."
+
+    receipt = state.get("employee_submission_receipt")
+    if receipt and receipt["employee_id"] == employee_id and receipt["period"] == REPORTING_PERIOD:
+        with st.container(key="employee_wizard"):
+            st.html(f"""<div class="emp-confirm" role="status"><div class="emp-confirm-icon" aria-hidden="true">✓</div><h2>You're all set, {escape(str(employee['name']).split()[0])}!</h2><p>Your commute response has been saved successfully.</p></div>""")
+            if receipt["status"] == "needs_review":
+                st.info("Your transport details are saved. Emissions are pending HR review.")
+            else:
+                c1,c2 = st.columns(2)
+                c1.metric("Monthly average", f"{receipt['annual_kg']/12:,.3f} kg CO₂e")
+                c2.metric("Annual footprint", f"{receipt['annual_kg']:,.3f} kg CO₂e")
+            st.html(f'<div class="emp-tip"><strong>🌱 A small change, a meaningful impact</strong><p>{escape(suggestion(receipt))}</p></div>')
+            st.caption("You can update your response for this reporting period if your commute changes.")
+            if st.button("Edit my response", key="receipt_edit", width="stretch"):
+                state.pop("employee_submission_receipt", None)
+                move_to(0)
+        st.stop()
+
+    st.html('<div class="emp-intro"><h1>Let’s track your commute.</h1><p>Three simple steps to understand your travel footprint.</p></div>')
+    main, side = st.columns([2.2, 1], gap="large")
+    with main, st.container(key="employee_wizard"):
+        labels = ["Transport", "Details", "Review & submit"]
+        st.html('<div class="wizard-steps">' + ''.join(f'<div class="wizard-step {"active" if i <= step else ""}" {"aria-current=step" if i == step else ""}><span>{"✓" if i < step else i+1}</span>{label}</div>' for i,label in enumerate(labels)) + '</div>')
         if step == 0:
             st.subheader("How do you travel to work?")
             st.caption("Choose your usual mode of transport.")
-            icons = {"car_petrol":"🚗", "car_diesel":"🚙", "car_cng":"🚘", "two_wheeler_petrol":"🏍️", "cab_auto":"🚕", "bus":"🚌", "metro":"🚇", "train":"🚆", "walk_cycle":"🚶", "other":"⋯"}
-            codes = list(factor_map)
-            for start in range(0,len(codes),3):
-                cols = st.columns(3)
-                for col, code in zip(cols,codes[start:start+3]):
-                    if col.button(f"{icons.get(code, '•')} {transport_label(code)}", key=f"wizard_mode_{code}", type="primary" if draft["transport"] == code else "secondary", width="stretch"):
-                        draft["transport"] = code
-                        st.rerun()
+            groups = [("Public transport", ["bus","metro","train"]), ("Walk or cycle", ["walk_cycle"]), ("Two-wheeler and cab", ["two_wheeler_petrol","cab_auto"]), ("Private car", ["car_petrol","car_diesel","car_cng"])]
+            hints = {"bus":("🚌","Shared road transport"),"metro":("🚇","Urban rail"),"train":("🚆","Rail commute"),"walk_cycle":("🚶","Active travel"),"two_wheeler_petrol":("🏍️","Petrol two-wheeler"),"cab_auto":("🚕","Hired transport"),"car_petrol":("🚗","Petrol powered"),"car_diesel":("🚗","Diesel powered"),"car_cng":("🚗","CNG powered"),"other":("⋯","Requires HR review")}
+            known = {code for _, codes in groups for code in codes}
+            extra = [code for code in factor_map if code not in known and code != "other"]
+            if extra: groups.append(("Additional transport", extra))
+            groups.append(("Other transport", ["other"]))
+            for group,codes in groups:
+                codes = [code for code in codes if code in factor_map]
+                if not codes: continue
+                st.html(f'<div class="emp-group">{escape(group.upper())}</div>')
+                for start in range(0,len(codes),3):
+                    cols = st.columns(3)
+                    for col,code in zip(cols,codes[start:start+3]):
+                        icon,hint = hints.get(code,("•","Available transport"))
+                        selected = draft["transport"] == code
+                        with col, st.container(key=f"modecard_{code}"):
+                            if st.button(f"{icon} {transport_label(code)} {'✓' if selected else ''}  \n{hint}", key=f"wizard_mode_{code}", type="primary" if selected else "secondary", width="stretch"):
+                                draft["transport"] = code
+                                st.rerun()
             if st.button("Continue →", type="primary", disabled=draft["transport"] not in factor_map, width="stretch"):
                 move_to(1)
-            st.stop()
-
         transport_code = draft["transport"]
-        if transport_code not in factor_map:
-            move_to(0)
-        selected_factor = factor_map[transport_code]
-        basis = selected_factor["basis"]
+        selected_factor = factor_map.get(transport_code)
+        basis = selected_factor["basis"] if selected_factor else None
         if step == 1:
             st.subheader("Tell us about your journey")
             st.caption(transport_label(transport_code))
@@ -746,115 +811,83 @@ if page == "Employee form":
             if basis == "none":
                 draft["other"] = st.text_area("Describe your mode of transport",value=draft["other"],max_chars=500,key="wizard_other_input",placeholder="Example: Electric company shuttle").strip()
                 st.warning("This transport requires manual review. Emissions will not be estimated.")
-            left,right=st.columns(2)
-            if left.button("← Back",width="stretch"):
-                move_to(0)
-            if right.button("Continue →",type="primary",width="stretch"):
-                if basis == "none" and not draft["other"]:
-                    st.error("Please describe your mode of transport.")
-                else:
-                    move_to(2)
-            st.stop()
-
         one_way_km = draft["distance"]
         days_per_week = draft["days"]
         occupants = draft["occupants"].get(transport_code,1) if basis == "vehicle" else 1
         other_description = draft["other"] if basis == "none" else None
-        # Calculate emissions using existing calc.py
-        try:
-
-            emissions = calculate_emissions(
-                one_way_km=one_way_km,
-                days_per_week=days_per_week,
-                occupants=occupants,
-                kg_per_km=selected_factor["kg_per_km"],
-                basis=basis
-            )
-
-        except ValueError as error:
-
-            st.error(str(error))
-            st.stop()
-
-
-        st.subheader("Review your commute" if step == 2 else "Submit your response")
-        st.write(f"Transport: {transport_label(transport_code)}")
-        st.write(f"One-way distance: {one_way_km:.2f} km · {days_per_week} days per week")
-        if basis == "vehicle":
-            st.write(f"Vehicle occupants: {occupants}")
-        if basis == "none":
-            st.write(f"Transport description: {other_description}")
-        weekly_distance = one_way_km * 2 * days_per_week
-        c1,c2,c3=st.columns(3)
-        c1.metric("Weekly travel distance",f"{weekly_distance:,.2f} km")
-        c2.metric("Weekly emissions", "N/A" if emissions["status"] == "needs_review" else f"{emissions['weekly_kg']:,.3f} kg")
-        c3.metric("Annual emissions", "N/A" if emissions["status"] == "needs_review" else f"{emissions['annual_kg']:,.3f} kg")
-        if emissions["status"] == "needs_review":
-            st.warning("Carbon emissions: Pending review")
-        elif basis == "zero":
-            st.success("Your selected transport has zero operational commuting emissions under the current methodology.")
-        st.caption("Emissions expressed in kg CO₂e. Annual estimates use 48 working weeks.")
-        if step == 2:
-            left,right=st.columns(2)
-            if left.button("← Back",width="stretch"):
-                move_to(1)
-            if right.button("Confirm details →",type="primary",width="stretch"):
-                move_to(3)
-            st.stop()
-        st.caption("Submitting again updates your existing response for this reporting period.")
-        if st.button("← Back to review",width="stretch"):
-            move_to(2)
-        if st.button(
-            "Submit commute details",
-            type="primary",
-            width="stretch"
-        ):
-
-            if basis == "none" and not other_description:
-
-                st.error(
-                    "Please describe your mode of transport."
-                )
-
-                st.stop()
-
-            submission = {
-                "employee_id": employee_id,
-                "period": REPORTING_PERIOD,
-                "transport_code": transport_code,
-                "one_way_km": float(one_way_km),
-                "days_per_week": int(days_per_week),
-                "occupants": int(occupants),
-                "other_description": other_description,
-                "weekly_kg": emissions["weekly_kg"],
-                "annual_kg": emissions["annual_kg"],
-                "status": emissions["status"],
-                "submitted_at": datetime.now(
-                    timezone.utc
-                ).isoformat()
-            }
-
+        emissions = None
+        if selected_factor:
             try:
+                emissions = calculate_emissions(one_way_km=one_way_km, days_per_week=days_per_week, occupants=occupants, kg_per_km=selected_factor["kg_per_km"], basis=basis)
+            except ValueError as error:
+                st.error(str(error))
+        valid = emissions is not None and (basis != "none" or bool(other_description))
+        if step == 1:
+            left,right = st.columns(2)
+            if left.button("← Back",width="stretch"): move_to(0)
+            if right.button("Continue →",type="primary",disabled=not valid,width="stretch"): move_to(2)
+        if step == 2:
+            st.subheader("Review and submit")
+            st.write(f"Transport: {transport_label(transport_code)}")
+            st.write(f"One-way distance: {one_way_km:.2f} km · {days_per_week} days per week")
+            if basis == "vehicle": st.write(f"Vehicle occupants: {occupants}")
+            if basis == "none": st.write(f"Transport description: {other_description}")
+            st.metric("Weekly travel distance",f"{one_way_km*2*days_per_week:,.2f} km")
+            st.caption("Submitting again updates your existing response for this reporting period.")
+            if st.button("← Back to details",width="stretch"): move_to(1)
+            if st.button(
+                "Submit commute details",
+                type="primary",
+                disabled=not valid,
+                width="stretch"
+            ):
 
-                (
-                    supabase.table("commute_submissions")
-                    .upsert(
-                        submission,
-                        on_conflict="employee_id,period"
+                if basis == "none" and not other_description:
+
+                    st.error(
+                        "Please describe your mode of transport."
                     )
-                    .execute()
-                )
 
-            except Exception:
+                    st.stop()
 
-                st.error(
-                    "Unable to save your submission. "
-                    "Please try again or contact HR."
-                )
-            else:
-                st.session_state["employee_submission_receipt"] = submission.copy()
-                st.rerun()
+                submission = {
+                    "employee_id": employee_id,
+                    "period": REPORTING_PERIOD,
+                    "transport_code": transport_code,
+                    "one_way_km": float(one_way_km),
+                    "days_per_week": int(days_per_week),
+                    "occupants": int(occupants),
+                    "other_description": other_description,
+                    "weekly_kg": emissions["weekly_kg"],
+                    "annual_kg": emissions["annual_kg"],
+                    "status": emissions["status"],
+                    "submitted_at": datetime.now(
+                        timezone.utc
+                    ).isoformat()
+                }
 
+                try:
+
+                    (
+                        supabase.table("commute_submissions")
+                        .upsert(
+                            submission,
+                            on_conflict="employee_id,period"
+                        )
+                        .execute()
+                    )
+
+                except Exception:
+
+                    st.error(
+                        "Unable to save your submission. "
+                        "Please try again or contact HR."
+                    )
+                else:
+                    st.session_state["employee_submission_receipt"] = submission.copy()
+                    st.rerun()
+    with side:
+        footprint_panel(emissions, provisional=step == 0)
 
 
 # =====================================================
