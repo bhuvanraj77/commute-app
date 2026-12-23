@@ -147,6 +147,16 @@ def apply_login_style(role):
     .ct-dot {position:absolute;width:6%;height:6%;border-radius:50%;background:#A7F3D0;box-shadow:0 0 12px #A7F3D0;animation:ct-float 4s ease-in-out infinite;}.ct-dot.d1{left:10%;top:22%;}.ct-dot.d2{right:9%;bottom:24%;animation-delay:-2s;}
     @media(prefers-reduced-motion:reduce){.ct-plant,.ct-dot{animation:none!important;}}
     @media(max-width:700px){.block-container{min-height:100dvh;justify-content:flex-start;padding:12px!important}.st-key-login_card{padding:16px!important;border-radius:18px}.login-story{min-height:0!important;padding:16px!important;display:grid;grid-template-columns:1fr 90px;gap:6px 12px}.story-brand{font-size:16px}.story-art.ct-botanical{display:block!important;width:90px!important;grid-column:2;grid-row:1/4;margin:auto!important}.login-story h2{font-size:21px!important;margin:4px 0!important;grid-column:1}.login-story p{font-size:12px!important;margin:0;grid-column:1}.story-kicker{display:block!important;grid-column:1/-1;font-size:9px;margin-top:8px}.login-logo{width:38px;height:38px;margin-bottom:8px}.login-heading{margin-bottom:4px}.login-heading h1{font-size:25px!important}.login-heading p{margin:5px 0}.st-key-login_card [data-testid="stHorizontalBlock"]{gap:12px!important}.login-footer{margin-top:4px}}
+    @media(max-width:700px){
+      .login-story{display:grid!important;grid-template-columns:1fr!important;place-items:center;min-height:0!important;padding:12px!important;background:transparent!important;animation:none!important;}
+      .login-story::before,.login-story::after,.login-story .story-brand,.login-story h2,.login-story p,.login-story .story-kicker{display:none!important;}
+      .login-story .story-art.ct-botanical{grid-column:1!important;grid-row:1!important;width:116px!important;margin:0!important;background:#E0F2E9;border-color:#C6E6D6;}
+      .login-story .ct-ring{border-color:#A7D9C3;}.login-story .ct-stem{background:#087F5B;}.login-story .ct-leaf{background:linear-gradient(135deg,#6EE7B7,#087F5B);}.login-story .ct-dot{background:#34D399;}
+      .login-heading .login-logo{display:none!important;}.login-heading h1{font-size:24px!important;}.login-heading p br{display:none;}
+      .st-key-login_card{padding:16px!important;}.st-key-login_card [data-testid="stHorizontalBlock"]{gap:8px!important;}
+      .st-key-login_card [data-baseweb="input"]{background:white!important;border:1px solid #CBDAD3!important;box-shadow:none!important;}
+      .st-key-login_card [data-baseweb="input"] > div,.st-key-login_card [data-baseweb="input"] button{background:white!important;box-shadow:none!important;}
+    }
     </style>
     """))
 
