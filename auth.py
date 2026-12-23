@@ -576,3 +576,21 @@ def require_login(database):
     # form from loading before authentication.
 
     st.stop()
+
+def change_employee_password(employee_id, user_id, old_password, new_password):
+    try:
+        if st.session_state.get("auth_role") != "employee" or st.session_state.get("auth_employee_id") != employee_id or st.session_state.get("auth_user_id") != user_id:
+            return False
+        email = employee_id.lower() + "@" + str(st.secrets["EMPLOYEE_AUTH_DOMAIN"])
+        client = create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_AUTH_KEY"])
+        response = client.auth.sign_in_with_password({"email":email,"password":old_password})
+        if not response.session or not response.user or str(response.user.id) != user_id or (response.user.email or "").lower() != email.lower():
+            return False
+        client.auth.update_user({"password":new_password})
+        try:
+            client.auth.sign_out()
+        except Exception:
+            pass
+        return True
+    except Exception:
+        return False
