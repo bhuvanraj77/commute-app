@@ -1,3 +1,6 @@
+from html import escape
+from textwrap import dedent
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -73,17 +76,19 @@ if current_role not in ("employee", "hr"):
 # 2. CUSTOM UI STYLING
 # =====================================================
 
-st.markdown(
-    """
+st.html(dedent("""
     <style>
 
     .stApp {
-        background-color: #0B1120;
+        background: #0B1120;
         color: #F1F5F9;
     }
 
     .block-container {
+        width: 100%;
         max-width: 1500px;
+        min-height: auto;
+        box-sizing: border-box;
         padding-top: 2rem;
         padding-bottom: 2rem;
     }
@@ -91,6 +96,21 @@ st.markdown(
     [data-testid="stSidebar"] {
         background-color: #111827;
         border-right: 1px solid #263449;
+    }
+
+    [data-testid="stTextInput"] [data-baseweb="input"],
+    [data-testid="stNumberInput"] [data-baseweb="input"],
+    [data-testid="stTextArea"] [data-baseweb="textarea"],
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+        background-color: #111C2D;
+        border-color: #334155;
+        color: #F1F5F9;
+    }
+
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stTextArea"] textarea {
+        color: #F1F5F9;
     }
 
     [data-testid="stMetric"] {
@@ -218,9 +238,7 @@ st.markdown(
     }
 
     </style>
-    """,
-    unsafe_allow_html=True
-)
+    """))
 
 
 # =====================================================
@@ -311,16 +329,13 @@ def download_report(
 
 def hero(title, subtitle, eyebrow):
 
-    st.markdown(
-        f"""
+    st.html(dedent(f"""
         <div class="hero">
-            <div class="eyebrow">{eyebrow}</div>
-            <h1>{title}</h1>
-            <p>{subtitle}</p>
+            <div class="eyebrow">{escape(str(eyebrow))}</div>
+            <h1>{escape(str(title))}</h1>
+            <p>{escape(str(subtitle))}</p>
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+        """))
 
 
 def format_number(value, decimals=3):
@@ -1893,15 +1908,12 @@ elif current_role == "hr":
 
 st.divider()
 
-st.markdown(
-    f"""
+st.html(dedent(f"""
     <div class="footer">
         CommuteTrack · Carbon Intelligence Platform
         <br>
         Scope 3 · Category 7 · Employee Commuting
         <br>
-        Reporting Period {REPORTING_PERIOD}
+        Reporting Period {escape(str(REPORTING_PERIOD))}
     </div>
-    """,
-    unsafe_allow_html=True
-)
+    """))
