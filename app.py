@@ -513,27 +513,6 @@ if current_role == "hr":
         if st.button("Sign out", key="workspace_logout", width="stretch"):
             logout()
         st.caption("Internship demonstration · Fictional employee data only")
-else:
-    with st.sidebar:
-        st.markdown("## 🌿 CommuteTrack")
-        st.caption("Carbon Intelligence Platform")
-        st.divider()
-        if current_role == "hr":
-            st.success("HR Administrator")
-            st.caption("Sustainability workspace")
-        else:
-            st.success("Employee workspace")
-            st.caption(st.session_state["auth_employee_id"])
-        st.divider()
-        st.caption("REPORTING PERIOD")
-        st.subheader(REPORTING_PERIOD)
-        st.caption("Scope 3 · Category 7")
-        st.divider()
-        if st.button("Sign out", key="workspace_logout", width="stretch"):
-            logout()
-        st.caption("Internship demonstration · Fictional employee data only")
-
-
 # =====================================================
 # 7. EMPLOYEE PORTAL
 # =====================================================
@@ -559,6 +538,26 @@ if page == "Employee form":
     .wizard-steps {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 24px;}
     .wizard-step {text-align:center;font-size:12px;color:#64748B;border-bottom:3px solid #E2E8E5;padding:8px 0;}
     .wizard-step.active {color:#087F5B;border-color:#087F5B;font-weight:700;}
+    /* Employee-only visual polish. Keep editable carets and keyboard focus. */
+    .stApp {caret-color:transparent;}
+    .stApp input,.stApp textarea,.stApp [contenteditable="true"] {caret-color:#087F5B;}
+    .stApp [data-testid="stCaptionContainer"] p {color:#52665E!important;}
+    .emp-brand {display:flex;align-items:center;gap:11px;padding:8px 0 14px;}
+    .emp-logo {display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;background:#087F5B;color:white;border-radius:12px;font-size:23px;}
+    .emp-brand strong {display:block;font-size:19px;color:#172B26;letter-spacing:-.5px;}
+    .emp-brand small {display:block;font-size:12px;color:#52665E;}
+    .emp-card {background:#fff;border:1px solid #D5E4DC;border-radius:14px;padding:17px;box-shadow:0 3px 12px #173D2610;overflow-wrap:anywhere;}
+    .emp-label {font-size:10px;font-weight:800;letter-spacing:1.1px;color:#087F5B;margin-bottom:14px;}
+    .emp-profile {display:flex;align-items:center;gap:10px;margin-bottom:15px;}
+    .emp-avatar {display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border-radius:50%;background:#DDF3E9;color:#086548;font-weight:800;}
+    .emp-name {font-size:16px;font-weight:700;color:#172B26;}
+    .emp-muted {font-size:12px;color:#52665E;line-height:1.6;}
+    .emp-dept {border-top:1px solid #E2E8E5;padding-top:12px;color:#172B26;font-size:14px;font-weight:600;}
+    .emp-period {font-size:27px;font-weight:800;color:#172B26;letter-spacing:-.6px;margin-bottom:4px;}
+    .emp-tag {display:inline-block;background:#E0F2E9;color:#086548;font-size:11px;font-weight:700;padding:5px 9px;border-radius:20px;margin-top:10px;}
+    [data-testid="stSidebar"] hr {border-color:#D5E4DC;}
+    .st-key-employee_wizard [data-baseweb="input"],.st-key-employee_wizard [data-baseweb="textarea"] {border:1px solid #CBDAD3!important;border-radius:9px!important;box-shadow:none!important;}
+    .st-key-employee_wizard [data-baseweb="input"]:focus-within,.st-key-employee_wizard [data-baseweb="textarea"]:focus-within {border-color:#087F5B!important;box-shadow:0 0 0 2px #087F5B25!important;}
     </style>
     """))
     employee_id = st.session_state.get("auth_employee_id")
@@ -595,6 +594,31 @@ if page == "Employee form":
         )
 
         st.stop()
+
+    # Render the profile using the already verified employee record.
+    initials = "".join(part[0] for part in str(employee["name"]).split()[:2]).upper() or "E"
+    with st.sidebar:
+        st.html(dedent(f"""
+            <div class="emp-brand"><div class="emp-logo" aria-hidden="true">🌿</div>
+            <div><strong>CommuteTrack</strong><small>Carbon Intelligence Platform</small></div></div>
+            <div class="emp-card">
+                <div class="emp-label">EMPLOYEE WORKSPACE</div>
+                <div class="emp-profile"><div class="emp-avatar">{escape(initials)}</div>
+                    <div><div class="emp-name">{escape(str(employee['name']))}</div>
+                    <div class="emp-muted">{escape(str(employee_id))}</div></div></div>
+                <div class="emp-dept"><div class="emp-muted">Department</div>{escape(str(employee['department']))}</div>
+                <div class="emp-tag">Employee portal</div>
+            </div>
+        """))
+        st.html(dedent(f"""
+            <div class="emp-card"><div class="emp-label">REPORTING PERIOD</div>
+                <div class="emp-period">{escape(str(REPORTING_PERIOD))}</div>
+                <div class="emp-muted">Scope 3 · Category 7</div>
+                <div class="emp-tag">Employee commuting</div></div>
+        """))
+        if st.button("Sign out", key="workspace_logout", width="stretch"):
+            logout()
+        st.caption("Internship demonstration · Fictional employee data only")
 
     # Retrieve emission factors from Supabase
     try:
