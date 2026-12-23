@@ -610,6 +610,39 @@ if page == "Employee form":
     pages = ["Home", "Commute", "Impact", "Profile", "Settings"]
     icons = ["⌂", "🚗", "🌿", "👤", "⚙"]
     st.html("""<style>
+
+    .emp-page-card {background:#fff;border:1px solid #D5E4DC;border-radius:16px;padding:18px;box-shadow:0 3px 12px #173D2609;}
+    .emp-page-card h3 {margin:0 0 8px;font-size:1rem;}
+    .emp-info-row {display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #E2E8E5;font-size:14px;overflow-wrap:anywhere;}
+    .emp-info-row span {color:#52665E;}
+    .emp-profile-hero {display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+    .emp-profile-hero .emp-avatar {width:56px;height:56px;font-size:20px;}
+    .emp-status {font-size:13px;font-weight:700;color:#086548;background:#E0F2E9;border-radius:20px;padding:5px 10px;display:inline-block;}
+    .st-key-employee_preferences,.st-key-employee_account {background:white;border:1px solid #D5E4DC;border-radius:16px;padding:16px;}
+    .st-key-employee_preferences [role="radio"][aria-checked="true"] {accent-color:#087F5B;}
+    .st-key-employee_preferences [data-baseweb="radio"] > div:first-child {border-color:#087F5B!important;}
+    .st-key-employee_preferences [data-baseweb="radio"]:has(input:checked) > div:first-child {background:#087F5B!important;}
+    .st-key-employee_preferences [data-baseweb="checkbox"] > div:first-child {background:#CBDAD3!important;}
+    .st-key-employee_preferences [data-baseweb="checkbox"]:has(input:checked) > div:first-child {background:#087F5B!important;}
+    @media(max-width:700px){
+      .block-container {padding:3rem 12px 24px!important;}
+      .block-container h1 {font-size:1.65rem!important;line-height:1.2!important;}
+      .block-container h2 {font-size:1.3rem!important;line-height:1.25!important;}
+      .block-container [data-testid="stVerticalBlock"] {gap:.65rem;}
+      .st-key-employee_mobile_nav {padding:4px 0!important;}
+      .st-key-employee_mobile_nav button {min-height:44px!important;height:44px!important;border-radius:9px!important;}
+      .st-key-employee_mobile_nav button p {font-size:11px!important;line-height:1.15!important;white-space:normal!important;margin:0!important;}
+      .emp-home,.emp-intro {padding:16px!important;border-radius:15px!important;}
+      .emp-home h2,.emp-home p,.emp-intro p {margin:4px 0!important;padding:0!important;}
+      .emp-page-card {padding:14px;}
+      .st-key-employee_summary [data-testid="stHorizontalBlock"] {flex-wrap:nowrap!important;gap:8px!important;}
+      .st-key-employee_summary [data-testid="stColumn"] {flex:1 1 0!important;min-width:0!important;width:auto!important;}
+      .st-key-employee_summary [data-testid="stMetric"] {padding:10px!important;min-height:0!important;background:white!important;}
+      .st-key-employee_summary [data-testid="stMetricValue"] {font-size:1rem!important;white-space:normal!important;overflow-wrap:anywhere;}
+      .st-key-employee_summary [data-testid="stMetricLabel"] p {font-size:12px!important;}
+      .st-key-employee_wizard .wizard-steps {margin-bottom:8px!important;}
+      .st-key-employee_wizard [class*="st-key-modecard_"] button p {font-size:11px!important;line-height:1.25!important;}
+    }
     .st-key-employee_mobile_nav {display:none;}
     .emp-home {background:linear-gradient(120deg,#064e3b,#087f5b);border-radius:20px;padding:24px;color:white;}
     .emp-home h2,.emp-home p {color:white!important;}
@@ -629,7 +662,7 @@ if page == "Employee form":
     </style>""")
     with st.container(key="employee_mobile_nav"):
         for col, label, icon in zip(st.columns(5), pages, icons):
-            col.button(f"{icon}  \n{label}", key=f"mobile_nav_{label}", type="primary" if state.employee_page == label else "secondary", width="stretch", on_click=employee_navigate, args=(label,))
+            col.button(label, icon={"Home":":material/home:","Commute":":material/route:","Impact":":material/eco:","Profile":":material/person:","Settings":":material/settings:"}[label], key=f"mobile_nav_{label}", type="primary" if state.employee_page == label else "secondary", width="stretch", on_click=employee_navigate, args=(label,))
     # Render the profile using the already verified employee record.
     initials = "".join(part[0] for part in str(employee["name"]).split()[:2]).upper() or "E"
     with st.sidebar:
@@ -799,9 +832,8 @@ if page == "Employee form":
         if state.employee_page == "Home":
             first_name = escape(str(employee["name"]).split()[0])
             st.html(f'<div class="emp-home"><h2>Welcome, {first_name}!</h2><p>Every journey makes a difference.</p></div>')
-            st.caption(f"Reporting period · {REPORTING_PERIOD}")
-            st.subheader("Your response")
-            st.write("Status unavailable" if read_failed else "Awaiting HR review" if saved and saved["status"] == "needs_review" else "Response submitted" if saved else "Not submitted yet")
+            response_status = "Status unavailable" if read_failed else "Awaiting HR review" if saved and saved["status"] == "needs_review" else "Response submitted" if saved else "Not submitted yet"
+            st.html(f'<div class="emp-page-card"><div class="emp-muted">Reporting period · {escape(str(REPORTING_PERIOD))}</div><h3>Your response</h3><span class="emp-status">{escape(response_status)}</span></div>')
             st.button("Track or update my commute →", type="primary", width="stretch", on_click=employee_navigate, args=("Commute",))
         if state.employee_page in ("Home", "Impact"):
             if state.employee_page == "Impact":
@@ -812,31 +844,41 @@ if page == "Employee form":
                     annual = float(annual)
                     unit = state.get("employee_impact_unit", "kg CO₂e")
                     divisor = 1000 if unit == "t CO₂e" else 1
-                    c1,c2 = st.columns(2)
-                    c1.metric("Monthly average", f"{annual/12/divisor:,.3f} {unit}")
-                    c2.metric("Annual footprint", f"{annual/divisor:,.3f} {unit}")
+                    with st.container(key="employee_summary"):
+                        c1,c2 = st.columns(2)
+                        c1.metric("Monthly average", f"{annual/12/divisor:,.3f} {unit}")
+                        c2.metric("Annual footprint", f"{annual/divisor:,.3f} {unit}")
+                    if state.employee_page == "Impact" and saved.get("weekly_kg") is not None:
+                        st.metric("Weekly footprint", f"{float(saved['weekly_kg'])/divisor:,.3f} {unit}")
                     st.caption("Saved response · 48 working weeks · monthly average = annual ÷ 12.")
                 else:
                     st.info("A calculated footprint is not available yet.")
-                st.write("Transport: " + (transport_label(saved["transport_code"]) if saved["transport_code"] in factor_map else "Unknown"))
+                saved_mode = transport_label(saved["transport_code"]) if saved["transport_code"] in factor_map else "Unknown"
+                st.html(f'<div class="emp-page-card"><h3>Current commute</h3><div class="emp-info-row"><span>Transport</span><strong>{escape(saved_mode)}</strong></div><div class="emp-info-row"><span>One-way distance</span><strong>{escape(str(saved.get("one_way_km", "—")))} km</strong></div><div class="emp-info-row"><span>Travel days / week</span><strong>{escape(str(saved.get("days_per_week", "—")))}</strong></div></div>')
+                if state.employee_page == "Impact":
+                    st.html(f'<div class="emp-tip"><strong>Explore a greener commute</strong><p>{escape(suggestion(saved))}</p></div>')
             elif not read_failed:
                 st.info("Submit your commute to see your personal carbon footprint.")
         elif state.employee_page == "Profile":
             st.title("My profile")
-            st.html(f'<div class="emp-card"><div class="emp-profile"><div class="emp-avatar">{escape(initials)}</div><div class="emp-name">{escape(str(employee["name"]))}</div></div></div>')
-            st.write(f"Employee ID: {employee_id}")
-            st.write(f"Department: {employee['department']}")
-            st.caption("Profile information is managed by HR.")
+            st.html(f"""<div class="emp-page-card"><div class="emp-profile-hero"><div class="emp-avatar">{escape(initials)}</div><div><div class="emp-name">{escape(str(employee['name']))}</div><div class="emp-muted">Employee workspace</div><span class="emp-status">Active account</span></div></div><h3>Personal information</h3><div class="emp-info-row"><span>Employee ID</span><strong>{escape(str(employee_id))}</strong></div><div class="emp-info-row"><span>Department</span><strong>{escape(str(employee['department']))}</strong></div><div class="emp-info-row"><span>Reporting period</span><strong>{escape(str(REPORTING_PERIOD))}</strong></div></div>""")
+            st.html('<div class="emp-page-card"><h3>Account support</h3><div class="emp-muted">Your profile is managed by HR. Contact your HR administrator to correct your personal information.</div></div>')
         elif state.employee_page == "Settings":
             st.title("Settings")
-            def save_preferences():
-                state.employee_reduce_motion = state.pref_motion_widget
-                state.employee_impact_unit = state.pref_unit_widget
-            st.toggle("Reduce animations", value=state.get("employee_reduce_motion", False), key="pref_motion_widget", on_change=save_preferences)
-            st.radio("Home and Impact display units", ["kg CO₂e", "t CO₂e"], index=int(state.get("employee_impact_unit") == "t CO₂e"), key="pref_unit_widget", on_change=save_preferences)
-            st.caption("Preferences apply to this signed-in session. Submission calculations remain in kilograms.")
-            if st.button("Sign out", key="employee_settings_logout", width="stretch"):
-                logout()
+            st.caption("Personalise your workspace.")
+            with st.container(key="employee_preferences"):
+                st.markdown("**Appearance & accessibility**")
+                st.toggle("Reduce animations", value=state.get("employee_reduce_motion", False), key="pref_motion_widget", on_change=lambda: state.update(employee_reduce_motion=state.pref_motion_widget))
+                st.caption("Reduce movement in the commute wizard.")
+                st.divider()
+                st.markdown("**Carbon display preferences**")
+                st.radio("Emission units", ["kg CO₂e", "t CO₂e"], index=int(state.get("employee_impact_unit") == "t CO₂e"), key="pref_unit_widget", on_change=lambda: state.update(employee_impact_unit=state.pref_unit_widget))
+                st.caption("Applies to Home and Impact for this session. Calculations remain in kilograms.")
+            with st.container(key="employee_account"):
+                st.markdown("**Account & information**")
+                st.caption("CommuteTrack · Scope 3, Category 7 · 48 working weeks")
+                if st.button("Sign out", key="employee_settings_logout", width="stretch"):
+                    logout()
         st.stop()
 
     receipt = state.get("employee_submission_receipt")
