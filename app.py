@@ -5,7 +5,8 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from auth import require_login, logout
+from auth import require_login, logout, change_employee_password
+from preferences import load_preferences, save_preferences, prepare_avatar, avatar_markup
 
 from datetime import datetime, timezone
 from supabase import create_client
@@ -603,6 +604,38 @@ if page == "Employee form":
         st.stop()
 
     state = st.session_state
+    pref_user = state["auth_user_id"]
+    if state.get("preferences_owner") != pref_user:
+        try:
+            prefs = load_preferences(supabase, pref_user)
+            state.preferences_available = True
+        except Exception:
+            prefs = {}
+            state.preferences_available = False
+        state.update(preferences_owner=pref_user, employee_theme=prefs.get("theme", "Light"), employee_reduce_motion=prefs.get("reduce_motion", False), employee_impact_unit=prefs.get("impact_unit", "kg CO₂e"), employee_avatar=prefs.get("avatar"))
+    def persist(values):
+        try:
+            save_preferences(supabase, pref_user, values)
+            return True
+        except Exception:
+            st.error("Could not save preferences. Check database setup and retry.")
+            return False
+    if state.employee_theme == "Dark":
+        st.html("""<style>
+        .stApp,[data-testid="stMain"],[data-testid="stAppViewContainer"],[data-testid="stHeader"]{background:#101C19!important;color:#E5F5ED!important;color-scheme:dark;}
+        [data-testid="stSidebar"],[data-testid="stSidebarContent"],.st-key-employee_mobile_nav{background:#142820!important;border-color:#355449!important;}
+        .stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp p,.stApp label,.emp-name,.emp-dept,.emp-period,.emp-brand strong,.emp-info-row strong{color:#E5F5ED!important;}
+        .emp-muted,.emp-brand small,.emp-info-row span,.fp-label,.emp-group,.wizard-step,.stApp [data-testid="stCaptionContainer"] p{color:#A9C5B8!important;}
+        .emp-card,.emp-page-card,.emp-footprint,.emp-tip,.emp-confirm-ref,.st-key-employee_wizard,.st-key-employee_preferences,.st-key-employee_account,[data-testid="stMetric"],.st-key-employee_summary [data-testid="stMetric"]{background:#1B3028!important;border-color:#355449!important;color:#E5F5ED!important;}
+        .stButton > button,.stDownloadButton > button{background:#20392F!important;color:#B7F5D8!important;border-color:#45685A!important;}
+        .stButton > button[kind="primary"]{background:#087F5B!important;color:white!important;}
+        .stButton > button p,.stDownloadButton > button p{color:inherit!important;}
+        [data-baseweb="input"],[data-baseweb="input"] > div,[data-baseweb="textarea"],input,textarea,[data-baseweb="select"] > div,[data-testid="stNumberInput"] button{background:#20392F!important;color:#E5F5ED!important;border-color:#45685A!important;}
+        [data-testid="stMetricValue"],.fp-value,.emp-label,.wizard-step.active{color:#6EE7B7!important;}
+        [data-testid="stAlert"] [data-baseweb="notification"]{background:#20392F!important;color:#E5F5ED!important;}
+        .stApp [data-testid="stAlert"] p,.emp-confirm p{color:#E5F5ED!important;}
+        [data-testid="stFileUploaderDropzone"]{background:#20392F!important;color:#E5F5ED!important;}
+        </style>""")
     if "employee_page" not in state:
         state.employee_page = "Home"
     def employee_navigate(target):
@@ -679,7 +712,7 @@ if page == "Employee form":
             <div><strong>CommuteTrack</strong><small>Carbon Intelligence Platform</small></div></div>
             <div class="emp-card">
                 <div class="emp-label">EMPLOYEE WORKSPACE</div>
-                <div class="emp-profile"><div class="emp-avatar">{escape(initials)}</div>
+                <div class="emp-profile"><div class="emp-avatar">{avatar_markup(state.employee_avatar, initials)}</div>
                     <div><div class="emp-name">{escape(str(employee['name']))}</div>
                     <div class="emp-muted">{escape(str(employee_id))}</div></div></div>
                 <div class="emp-dept"><div class="emp-muted">Department</div>{escape(str(employee['department']))}</div>
@@ -870,21 +903,65 @@ if page == "Employee form":
                 st.info("Submit your commute to see your personal carbon footprint.")
         elif state.employee_page == "Profile":
             st.title("My profile")
-            st.html(f"""<div class="emp-page-card"><div class="emp-profile-hero"><div class="emp-avatar">{escape(initials)}</div><div><div class="emp-name">{escape(str(employee['name']))}</div><div class="emp-muted">Employee workspace</div><span class="emp-status">Active account</span></div></div><h3>Personal information</h3><div class="emp-info-row"><span>Employee ID</span><strong>{escape(str(employee_id))}</strong></div><div class="emp-info-row"><span>Department</span><strong>{escape(str(employee['department']))}</strong></div><div class="emp-info-row"><span>Reporting period</span><strong>{escape(str(REPORTING_PERIOD))}</strong></div></div>""")
+            st.html(f"""<div class="emp-page-card"><div class="emp-profile-hero"><div class="emp-avatar">{avatar_markup(state.employee_avatar, initials)}</div><div><div class="emp-name">{escape(str(employee['name']))}</div><div class="emp-muted">Employee workspace</div><span class="emp-status">Active account</span></div></div><h3>Personal information</h3><div class="emp-info-row"><span>Employee ID</span><strong>{escape(str(employee_id))}</strong></div><div class="emp-info-row"><span>Department</span><strong>{escape(str(employee['department']))}</strong></div><div class="emp-info-row"><span>Reporting period</span><strong>{escape(str(REPORTING_PERIOD))}</strong></div></div>""")
             st.html('<div class="emp-page-card"><h3>Account support</h3><div class="emp-muted">Your profile is managed by HR. Contact your HR administrator to correct your personal information.</div></div>')
         elif state.employee_page == "Settings":
             st.title("Settings")
             st.caption("Personalise your workspace.")
+            if not state.preferences_available:
+                st.warning("Preferences storage is unavailable. Run the supplied SQL and sign in again.")
             with st.container(key="employee_preferences"):
-                st.markdown("**Appearance & accessibility**")
-                st.toggle("Reduce animations", value=state.get("employee_reduce_motion", False), key="pref_motion_widget", on_change=lambda: state.update(employee_reduce_motion=state.pref_motion_widget))
-                st.caption("Reduce movement in the commute wizard.")
-                st.divider()
-                st.markdown("**Carbon display preferences**")
-                st.radio("Emission units", ["kg CO₂e", "t CO₂e"], index=int(state.get("employee_impact_unit") == "t CO₂e"), key="pref_unit_widget", on_change=lambda: state.update(employee_impact_unit=state.pref_unit_widget))
-                st.caption("Applies to Home and Impact for this session. Calculations remain in kilograms.")
+                st.subheader("Appearance & accessibility")
+                theme = st.radio("Workspace theme", ["Light", "Dark"], index=int(state.employee_theme == "Dark"), horizontal=True)
+                motion = st.toggle("Reduce animations", value=state.employee_reduce_motion)
+                unit = st.radio("Carbon display units", ["kg CO₂e", "t CO₂e"], index=int(state.employee_impact_unit == "t CO₂e"), horizontal=True)
+                st.caption("Display only. Emission calculations remain in kilograms.")
+                if st.button("Save preferences", type="primary", width="stretch"):
+                    if persist({"theme":theme,"reduce_motion":motion,"impact_unit":unit}):
+                        state.update(employee_theme=theme, employee_reduce_motion=motion, employee_impact_unit=unit)
+                        st.rerun()
+            with st.container(border=True):
+                st.subheader("Profile picture")
+                st.html(f'<div class="emp-avatar" style="width:88px;height:88px">{avatar_markup(state.employee_avatar, initials)}</div>')
+                upload = st.file_uploader("Choose a photo (maximum 5 MB)", type=["jpg","jpeg","png","webp"])
+                c1,c2 = st.columns(2)
+                if c1.button("Save picture", disabled=upload is None, width="stretch"):
+                    try:
+                        picture = prepare_avatar(upload)
+                    except Exception:
+                        st.error("Invalid image. Choose a JPG, PNG or WebP under 5 MB.")
+                    else:
+                        if persist({"avatar":picture}):
+                            state.employee_avatar = picture
+                            st.rerun()
+                if c2.button("Remove picture", disabled=not state.employee_avatar, width="stretch"):
+                    if persist({"avatar":None}):
+                        state.employee_avatar = None
+                        st.rerun()
+            with st.container(border=True):
+                st.subheader("Account security")
+                with st.form("employee_password_change", clear_on_submit=True):
+                    old = st.text_input("Current password", type="password")
+                    new = st.text_input("New password", type="password")
+                    confirm = st.text_input("Confirm new password", type="password")
+                    if st.form_submit_button("Change password"):
+                        if len(new) < 12 or new != confirm or new == old or not old:
+                            st.error("Use a different password of at least 12 characters and confirm it correctly.")
+                        elif change_employee_password(employee_id, pref_user, old, new):
+                            logout()
+                        else:
+                            st.error("Password change failed. Check your current password or contact HR.")
             with st.container(key="employee_account"):
-                st.markdown("**Account & information**")
+                st.subheader("Your data")
+                if st.button("Prepare my commute report"):
+                    try:
+                        rows = fetch_rows("commute_submissions", filters={"employee_id":employee_id}, order_by="id")
+                        state.employee_export = convert_to_csv(pd.DataFrame(rows)) if rows else None
+                        if not rows: st.info("No commute records available.")
+                    except Exception:
+                        st.error("Unable to prepare your report.")
+                if state.get("employee_export"):
+                    st.download_button("Download my commute CSV", state.employee_export, "my_commute.csv", "text/csv", width="stretch")
                 st.caption("CommuteTrack · Scope 3, Category 7 · 48 working weeks")
                 if st.button("Sign out", key="employee_settings_logout", width="stretch"):
                     logout()
