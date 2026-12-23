@@ -661,6 +661,65 @@ def apply_login_style(role):
             }}
         }}
 
+        /* Final login layout and input corrections */
+        .brand-icon {{
+            font-size: 28px;
+            line-height: 1;
+        }}
+
+        [data-testid="stMainBlockContainer"],
+        .block-container {{
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+            box-sizing: border-box !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            padding: 24px 16px !important;
+        }}
+
+        .block-container > [data-testid="stVerticalBlock"] {{
+            flex: 0 0 auto !important;
+            width: 100%;
+        }}
+
+        .st-key-login_card [data-testid="stTextInput"]
+        [data-baseweb="input"],
+        .st-key-login_card [data-testid="stTextInput"]
+        [data-baseweb="input"] > div,
+        .st-key-login_card [data-testid="stTextInput"]
+        [data-baseweb="base-input"],
+        .st-key-login_card [data-testid="stTextInput"] button {{
+            background: #0B1220 !important;
+            background-color: #0B1220 !important;
+        }}
+
+        .st-key-login_card [data-testid="stTextInput"]
+        [data-baseweb="input"] {{
+            border: 1px solid #334155 !important;
+            box-shadow: none !important;
+        }}
+
+        .st-key-login_card [data-testid="stTextInput"]
+        [data-baseweb="input"]:focus-within {{
+            border-color: {accent} !important;
+            box-shadow: 0 0 0 3px {glow} !important;
+        }}
+
+        .st-key-login_card [data-testid="stTextInput"] button {{
+            align-self: stretch !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }}
+
+        @media (max-height: 700px) {{
+            [data-testid="stMainBlockContainer"],
+            .block-container {{
+                justify-content: flex-start !important;
+                padding: 16px !important;
+            }}
+        }}
+
         </style>
     """))
 
@@ -674,22 +733,7 @@ def employee_login_header():
     st.html(dedent("""
         <div class="login-heading">
             <div class="login-logo">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M20 4C11 3 4 8 4 15
-                             c0 3 2 5 5 5
-                             C16 20 21 13 20 4Z"/>
-                    <path d="M4 21L15 10"/>
-                    <path d="M9 16V11"/>
-                    <path d="M9 16H14"/>
-                </svg>
+                <span class="brand-icon" aria-hidden="true">🌿</span>
             </div>
             <div class="login-brand">
                 COMMUTETRACK
@@ -713,20 +757,7 @@ def hr_login_header():
     st.html(dedent("""
         <div class="login-heading">
             <div class="login-logo">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M12 22s8-4 8-11V5
-                             l-8-3-8 3v6
-                             c0 7 8 11 8 11Z"/>
-                    <path d="m9 12 2 2 4-4"/>
-                </svg>
+                <span class="brand-icon" aria-hidden="true">🛡️</span>
             </div>
             <div class="login-brand">
                 COMMUTETRACK ADMIN
