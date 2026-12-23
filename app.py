@@ -20,7 +20,7 @@ st.set_page_config(
     page_title="CommuteTrack | Carbon Intelligence",
     page_icon="🌿",
     layout="wide",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="auto"
 )
 
 BG = "#0B1120"
@@ -241,6 +241,52 @@ st.html(dedent("""
     """))
 
 
+if current_role == "hr":
+    BG, PANEL, BORDER = "#F5F8F7", "#FFFFFF", "#E2E8E5"
+    GREEN, TEXT, MUTED = "#087F5B", "#172B26", "#64748B"
+    AMBER, BLUE = "#D97706", "#6366F1"
+    CHART_COLORS = ["#087F5B", "#6366F1", "#0EA5E9", "#F59E0B", "#EC4899", "#14B8A6", "#84CC16", "#94A3B8", "#A855F7", "#F97316"]
+    st.html(dedent("""
+    <style>
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {background:#F5F8F7;color:#172B26;color-scheme:light;}
+    [data-testid="stHeader"] {background:#F5F8F7;color:#172B26;}
+    .block-container {max-width:1600px;padding:3.5rem 2rem 2rem;}
+    [data-testid="stSidebar"] {background:#EAF3EF;border-right:1px solid #DCE8E2;}
+    [data-testid="stSidebar"] [data-testid="stSidebarContent"] {background:#EAF3EF;}
+    .stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp p,.stApp label,.stApp [data-testid="stMarkdownContainer"] {color:#172B26;}
+    .stApp [data-testid="stCaptionContainer"] p {color:#64748B;}
+    .hero {background:transparent;border:0;border-radius:0;padding:0;margin:0 0 12px;}
+    .hero h1 {color:#172B26;font-size:2rem;letter-spacing:-.04em;}
+    .hero p {color:#64748B;}
+    .eyebrow {color:#087F5B;letter-spacing:1px;}
+    [data-testid="stMetric"] {background:#fff;border:1px solid #E2E8E5;border-radius:12px;padding:16px;min-height:108px;box-shadow:0 2px 6px #172B2606;}
+    [data-testid="stMetricLabel"] p {color:#64748B;font-size:.82rem;}
+    [data-testid="stMetricValue"] {color:#172B26;font-size:clamp(1.15rem,2vw,1.85rem);font-weight:700;}
+    [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stVerticalBlock"][style*="border"] {background:#fff;border-color:#E2E8E5!important;border-radius:12px;}
+    [data-testid="stTextInput"] [data-baseweb="input"], [data-testid="stTextInput"] [data-baseweb="input"] > div, [data-testid="stSelectbox"] [data-baseweb="select"] > div {background:#fff;color:#172B26;border-color:#DCE8E2;}
+    [data-testid="stTextInput"] input {color:#172B26;}
+    [data-baseweb="popover"], [data-baseweb="menu"], [role="option"] {background:#fff!important;color:#172B26!important;}
+    .stButton > button,.stDownloadButton > button {background:#fff;color:#087F5B;border:1px solid #DCE8E2;}
+    .stButton > button p,.stDownloadButton > button p {color:inherit;}
+    .stButton > button:hover,.stDownloadButton > button:hover {background:#E0F2E9;border-color:#087F5B;color:#087F5B;}
+    [data-testid="stSidebar"] .stRadio [role="radiogroup"] {gap:5px;}
+    [data-testid="stSidebar"] .stRadio label {padding:9px 10px;border-radius:7px;}
+    [data-testid="stSidebar"] .stRadio label:has(input:checked) {background:#D2E9DF;}
+    [data-testid="stSidebar"] .stRadio label:hover {background:#DCEDE5;}
+    [data-testid="stDataFrame"] {border:1px solid #E2E8E5;border-radius:10px;}
+    [data-testid="stAlert"] {background:#EAF3EF;color:#172B26;}
+    [data-baseweb="tab-list"] {background:transparent;}
+    [data-baseweb="tab"] {color:#475569;}
+    [data-baseweb="tab"][aria-selected="true"] {color:#087F5B;}
+    .hr-brand {display:flex;align-items:center;gap:10px;margin:8px 0 20px;}
+    .hr-brand-icon {background:#087F5B;color:white;border-radius:9px;padding:9px;font-size:19px;}
+    .hr-brand strong {font-size:17px;color:#172B26;}
+    .hr-brand small {display:block;color:#64748B;font-size:12px;}
+    @media(max-width:768px){.block-container{padding:3rem 1rem 1rem;}.hero h1{font-size:1.5rem;}}
+    </style>
+    """))
+
+
 # =====================================================
 # 4. HELPER FUNCTIONS
 # =====================================================
@@ -323,7 +369,7 @@ def download_report(
         file_name=filename,
         mime="text/csv",
         key=key,
-        use_container_width=True
+        width="stretch"
     )
 
 
@@ -349,7 +395,7 @@ def format_number(value, decimals=3):
 def style_chart(fig, height=350):
 
     fig.update_layout(
-        template="plotly_dark",
+        template="plotly_white" if current_role == "hr" else "plotly_dark",
         paper_bgcolor=PANEL,
         plot_bgcolor=PANEL,
         font=dict(
@@ -370,7 +416,7 @@ def style_chart(fig, height=350):
             y=-0.12
         ),
         hoverlabel=dict(
-            bgcolor="#111827",
+            bgcolor=PANEL if current_role == "hr" else "#111827",
             font_color=TEXT
         )
     )
@@ -392,7 +438,8 @@ def show_chart(fig, key):
 
     st.plotly_chart(
         style_chart(fig),
-        use_container_width=True,
+        theme=None,
+        width="stretch",
         config={
             "displayModeBar": False,
             "responsive": True
@@ -452,24 +499,39 @@ def grouped_emission_report(
 
 page = "HR dashboard" if current_role == "hr" else "Employee form"
 
-with st.sidebar:
-    st.markdown("## 🌿 CommuteTrack")
-    st.caption("Carbon Intelligence Platform")
-    st.divider()
-    if current_role == "hr":
-        st.success("HR Administrator")
-        st.caption("Sustainability workspace")
-    else:
-        st.success("Employee workspace")
-        st.caption(st.session_state["auth_employee_id"])
-    st.divider()
-    st.caption("REPORTING PERIOD")
-    st.subheader(REPORTING_PERIOD)
-    st.caption("Scope 3 · Category 7")
-    st.divider()
-    if st.button("Sign out", key="workspace_logout", use_container_width=True):
-        logout()
-    st.caption("Internship demonstration · Fictional employee data only")
+if current_role == "hr":
+    with st.sidebar:
+        st.html('<div class="hr-brand"><span class="hr-brand-icon">🌿</span><div><strong>CommuteTrack</strong><small>HR workspace</small></div></div>')
+        st.caption("WORKSPACE")
+        hr_section = st.radio("Navigation", ["Overview", "Analytics", "Employee records", "Download reports"], label_visibility="collapsed", key="hr_navigation")
+        st.divider()
+        st.caption("REPORTING PERIOD")
+        st.subheader(REPORTING_PERIOD)
+        st.caption("Scope 3 · Category 7")
+        st.divider()
+        st.markdown("**HR Administrator**")
+        if st.button("Sign out", key="workspace_logout", width="stretch"):
+            logout()
+        st.caption("Internship demonstration · Fictional employee data only")
+else:
+    with st.sidebar:
+        st.markdown("## 🌿 CommuteTrack")
+        st.caption("Carbon Intelligence Platform")
+        st.divider()
+        if current_role == "hr":
+            st.success("HR Administrator")
+            st.caption("Sustainability workspace")
+        else:
+            st.success("Employee workspace")
+            st.caption(st.session_state["auth_employee_id"])
+        st.divider()
+        st.caption("REPORTING PERIOD")
+        st.subheader(REPORTING_PERIOD)
+        st.caption("Scope 3 · Category 7")
+        st.divider()
+        if st.button("Sign out", key="workspace_logout", width="stretch"):
+            logout()
+        st.caption("Internship demonstration · Fictional employee data only")
 
 
 # =====================================================
@@ -753,7 +815,7 @@ if page == "Employee form":
     if st.button(
         "Submit commute details",
         type="primary",
-        use_container_width=True
+        width="stretch"
     ):
 
         if basis == "none" and not other_description:
@@ -815,7 +877,7 @@ elif current_role == "hr":
     # =================================================
 
     hero(
-        "Sustainability Overview",
+        {"Overview": "Sustainability Overview", "Analytics": "Commute Analytics", "Employee records": "Employee Records", "Download reports": "Report Center"}[hr_section],
         "Monitor employee commuting, participation "
         "and organizational carbon emissions.",
         "HR ANALYTICS WORKSPACE"
@@ -827,13 +889,13 @@ elif current_role == "hr":
 
     if c2.button(
         "Refresh dashboard",
-        use_container_width=True
+        width="stretch"
     ):
         st.rerun()
 
     if c3.button(
         "Logout",
-        use_container_width=True,
+        width="stretch",
         key="dashboard_logout"
     ):
 
@@ -1149,20 +1211,11 @@ elif current_role == "hr":
     # 13. HR DASHBOARD NAVIGATION
     # =================================================
 
-    overview_tab, analytics_tab, records_tab, reports_tab = (
-        st.tabs([
-            "Overview",
-            "Analytics",
-            "Employee records",
-            "Download reports"
-        ])
-    )
-
     # =================================================
     # 14. EXECUTIVE OVERVIEW
     # =================================================
 
-    with overview_tab:
+    if hr_section == "Overview":
 
         st.subheader(
             "Employee participation"
@@ -1416,7 +1469,7 @@ elif current_role == "hr":
     # 15. INTERACTIVE ANALYTICS
     # =================================================
 
-    with analytics_tab:
+    if hr_section == "Analytics":
 
         st.subheader(
             "Commute intelligence"
@@ -1568,7 +1621,7 @@ elif current_role == "hr":
     # 16. EMPLOYEE RECORDS
     # =================================================
 
-    with records_tab:
+    if hr_section == "Employee records":
 
         st.subheader(
             "Employee response management"
@@ -1651,7 +1704,7 @@ elif current_role == "hr":
 
                 st.dataframe(
                     filtered_df[display_columns],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                     column_config={
                         "employee_id": "Employee ID",
@@ -1710,7 +1763,7 @@ elif current_role == "hr":
                         "name",
                         "department"
                     ]],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                     column_config={
                         "employee_id": "Employee ID",
@@ -1745,7 +1798,7 @@ elif current_role == "hr":
                         "days_per_week",
                         "status"
                     ]],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                     column_config={
                         "employee_id": "Employee ID",
@@ -1764,7 +1817,7 @@ elif current_role == "hr":
     # 17. CSV REPORT CENTER
     # =================================================
 
-    with reports_tab:
+    if hr_section == "Download reports":
 
         st.subheader(
             "Sustainability report center"
